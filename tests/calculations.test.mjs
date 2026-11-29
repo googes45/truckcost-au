@@ -43,6 +43,39 @@ test('service worker cache shell includes the manifest and both icons', async ()
   assert.match(sw, /icons\/icon-512\.png/);
 });
 
+test('worker precaches the revised Joke Stop shell and preserves unrelated caches', async () => {
+  const source=await readFile(new URL('../sw.js',import.meta.url),'utf8');
+  const listeners=new Map(), pending=new Map(), removed=[];
+  const previous='truckingcostr-au-shell-v19', revised='truckingcostr-au-shell-v20', unrelated='unrelated-project-v1';
+  const cachesByName=new Map([[previous,new Map([['./index.html','old']])],[unrelated,new Map()]]);
+  const cacheSet={
+    open:async name=>{
+      if(!cachesByName.has(name))cachesByName.set(name,new Map());
+      const cache=cachesByName.get(name);
+      return {addAll:async urls=>{for(const url of urls)cache.set(url,'revised '+url)}};
+    },
+    keys:async()=>Array.from(cachesByName.keys()),
+    delete:async name=>{removed.push(name);return cachesByName.delete(name)},
+    match:async url=>Array.from(cachesByName.values()).find(cache=>cache.has(url))?.get(url)
+  };
+  vm.runInNewContext(source,{
+    URL,caches:cacheSet,fetch:async()=>{throw new Error('Offline')},
+    self:{addEventListener:(name,fn)=>listeners.set(name,fn),skipWaiting(){},clients:{claim(){}},location:{origin:'https://example.invalid'}}
+  });
+  for(const name of ['install','activate']) {
+    listeners.get(name)({waitUntil:promise=>pending.set(name,promise)});
+    await pending.get(name);
+  }
+  assert.ok(cachesByName.get(revised).has('./index.html'));
+  assert.deepEqual(removed,[previous]);
+  assert.ok(cachesByName.has(unrelated));
+  listeners.get('fetch')({
+    request:{url:'https://example.invalid/subpath/',method:'GET'},
+    respondWith:promise=>pending.set('fetch',promise)
+  });
+  assert.equal(await pending.get('fetch'),'revised ./index.html');
+});
+
 test('the app does not present accountant-ready reports or claim ATO lodgement', async () => {
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   assert.equal(html.includes('<div class="section-title">Financial reports</div>'),false);
@@ -217,7 +250,12 @@ test('truckie joke board stores, renders safely, reacts and removes posts', asyn
   assert.match(html,/function laughAtJoke\(id\)/);
   assert.match(html,/function deleteJoke\(id\)/);
   assert.match(html,/Truckie joke stop/);
-  assert.match(html,/LOCAL ONLY: jokes and laughs are saved on this device/);
+  assert.equal((html.match(/no shared driver feed/g)||[]).length,2);
+  assert.equal((html.match(/While signed out, jokes and chuckles stay in this app on this device/g)||[]).length,2);
+  assert.equal((html.match(/they sync with your private workspace/g)||[]).length,2);
+  assert.equal((html.match(/>Save joke<\/button>/g)||[]).length,2);
+  assert.equal((html.match(/>Your yarns<\/div>/g)||[]).length,2);
+  assert.doesNotMatch(html,/LOCAL ONLY: jokes|Post your joke|Joke removed from this device/);
   assert.match(html,/maxlength="240"/);
   assert.match(html,/esc\(j\.body\|\|''\)/);
 });

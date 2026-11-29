@@ -1,11 +1,11 @@
-const CACHE_NAME = 'truckingcostr-au-shell-v19';
+const CACHE_NAME = 'truckingcostr-au-shell-v20';
 const APP_SHELL = ['./', './index.html', './cloud-auth.js', './fleet.js', './manifest.webmanifest', './privacy.html', './terms.html', './delete-account.html', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => /^truckingcostr-au-shell-v[0-9]+$/.test(key) && key !== CACHE_NAME).map(key => caches.delete(key)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', event => {

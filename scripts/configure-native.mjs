@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { applyNativeBranding } from './apply-native-branding.mjs';
 
 const platform = process.argv[2] || 'both';
 if (platform === 'android' || platform === 'both') {
@@ -61,4 +62,5 @@ addRootEntry('CFBundleURLTypes', [
 ].join('\n'));
 await writeFile(iosPath, plist);
 }
+await applyNativeBranding(platform);
 console.log('Configured ' + platform + ' native GPS permissions and truckingcostrau://auth/callback deep links');

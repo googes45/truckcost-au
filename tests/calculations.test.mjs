@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
+import { applyNativeBranding } from '../scripts/apply-native-branding.mjs';
 import vm from 'node:vm';
 
 const num = n => { const v = Number(n); return Number.isFinite(v) ? v : 0; };
@@ -338,4 +341,51 @@ test('retired diary and publisher controls are absent from the app and landing p
   assert.doesNotMatch(app + landing + auth, /Diary Truckie|Add diary entry|NHVR official updates|NHVR publishing/i);
   assert.match(app, /National weigh location finder/);
   assert.match(app, /function renderWeighList\(\)/);
+});
+
+test('native launcher resources use the live PWA branding at each platform slot', async () => {
+  const root=await mkdtemp(resolve(tmpdir(),'truckingcostr-native-brand-'));
+  try {
+    const put=async (name, body)=>{
+      const target=resolve(root,name);
+      await mkdir(dirname(target),{recursive:true});
+      await writeFile(target,body);
+    };
+    const file=name=>new URL('../'+name,import.meta.url);
+    for (const url of ['icons/icon-512.png','scripts/native-branding/SHA256SUMS']) {
+      const target=resolve(root,url);
+      await mkdir(dirname(target),{recursive:true});
+      await copyFile(file(url),target);
+    }
+    const slots=[];
+    for (const density of ['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi']) {
+      for (const launcher of ['ic_launcher','ic_launcher_round','ic_launcher_foreground']) {
+        const asset='scripts/native-branding/android-'+density+(launcher.endsWith('_foreground')?'-adaptive':'')+'.png';
+        slots.push({asset,target:'android/app/src/main/res/mipmap-'+density+'/'+launcher+'.png'});
+      }
+    }
+    const appIcon='ios/App/App/Assets.xcassets/AppIcon.appiconset/';
+    await put(appIcon+'Contents.json',JSON.stringify({images:[{
+      platform:'ios',idiom:'universal',size:'1024x1024',filename:'AppIcon-512@2x.png'
+    }]}));
+    slots.push({asset:'scripts/native-branding/ios-appicon-1024.png',target:appIcon+'AppIcon-512@2x.png'});
+    for (const {asset,target} of slots) {
+      await put(asset,await readFile(file(asset)));
+      await put(target,'stock template');
+    }
+    await applyNativeBranding('android',root);
+    assert.equal((await readFile(resolve(root,appIcon+'AppIcon-512@2x.png'))).toString(),'stock template');
+    await applyNativeBranding('ios',root);
+    for (const {asset,target} of slots) {
+      const expected=await readFile(file(asset));
+      assert.deepEqual(await readFile(resolve(root,target)),expected,target);
+      assert.equal(expected[25],2,'opaque RGB PNG required');
+    }
+    await put('scripts/native-branding/ios-appicon-1024.png','unexpected image');
+    await assert.rejects(applyNativeBranding('ios',root),/Unexpected launcher asset/);
+    assert.deepEqual(await readFile(resolve(root,appIcon+'AppIcon-512@2x.png')),
+      await readFile(file('scripts/native-branding/ios-appicon-1024.png')));
+  } finally {
+    await rm(root,{recursive:true,force:true});
+  }
 });

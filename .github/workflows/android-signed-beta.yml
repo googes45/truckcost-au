@@ -1,0 +1,71 @@
+name: Signed Android beta bundle
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Unused Play Store version code"
+        required: true
+        type: number
+      version_name:
+        description: "Release version"
+        required: true
+        default: "1.0.0-beta.3"
+        type: string
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    environment: android-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --no-audit --no-fund
+      - run: npm test && npm run check:syntax && npm run build:web
+      - run: npx cap add android && npx cap sync android && node scripts/configure-native.mjs android
+      - name: Build and sign bundle
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing upload keystore}" "${STORE_PASSWORD:?Missing store password}" "${KEY_ALIAS:?Missing key alias}" "${KEY_PASSWORD:?Missing key password}"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          [[ "$VERSION_NAME" =~ ^[a-zA-Z0-9._-]+$ ]]
+          umask 077
+          key="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s, n = re.subn(r'(?m)^\s*versionCode\s+\d+\s*$', '        versionCode ' + os.environ['VERSION_CODE'], s)
+          assert n == 1
+          s, n = re.subn(r'(?m)^\s*versionName\s+["\'][^"\']+["\']\s*$', '        versionName "' + os.environ['VERSION_NAME'] + '"', s)
+          assert n == 1
+          p.write_text(s)
+          PY
+          cd android
+          ./gradlew bundleRelease
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$key" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD "$bundle" "$KEY_ALIAS"
+          jarsigner -verify "$bundle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: truckingcostr-signed-android-beta
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14

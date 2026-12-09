@@ -25,6 +25,15 @@ body{background:linear-gradient(180deg,#081225,#0B1E3D);color:var(--text)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 ::selection{background:var(--accent);color:#081225}
 </style>
+<style id="approved-brand-layout">
+.login{max-width:1280px;margin:auto;gap:clamp(24px,5vw,80px);padding:32px;flex-wrap:wrap}
+.login::before{content:"Know your costs.\a Own your road.";white-space:pre-line;font-family:Montserrat,system-ui,sans-serif;font-weight:900;font-size:clamp(32px,5vw,66px);line-height:1.12;color:#fff;flex:1 1 340px;max-width:640px;padding:32px 0;border-bottom:5px solid #FF7A00}
+.loginbox{flex:0 1 430px;box-shadow:0 16px 60px #0005}
+.logo,.brand,.hero h1{font-family:Montserrat,system-ui,sans-serif}
+.logo::before{content:"";display:block;width:80px;height:80px;background:url('icons/icon-192.png') center/contain no-repeat;margin-bottom:16px}
+body{font-family:"Open Sans",system-ui,sans-serif}
+@media(max-width:600px){.login{padding:20px;gap:12px;align-content:center}.login::before{flex:0 1 100%;font-size:34px;padding:10px 0 16px}.loginbox{padding:20px}}
+</style>
 </head>
 <body>
 <div id="login" class="login"><div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Local beta</h2><p class="muted">This release stores data only in this browser. There is no real account, cloud sync or secure authentication yet.</p><div class="field"><label>Operator email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div><button class="btn" style="width:100%" onclick="startLocal()">Enter local workspace</button><button class="btn secondary" style="width:100%;margin-top:8px" onclick="createDemo()">Load demo workspace</button><p class="small muted" style="margin-top:15px">Do not use this local beta as the system of record for confidential business data.</p><p class="small"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div></div>

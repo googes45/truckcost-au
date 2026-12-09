@@ -44,7 +44,7 @@ test('service worker cache shell includes the manifest and both icons', async ()
 });
 
 test('the app does not present accountant-ready reports or claim ATO lodgement', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.equal(html.includes('<div class="section-title">Financial reports</div>'),false);
   assert.ok(html.includes('ATO & BAS centre'));
   assert.ok(html.includes('does not connect to ATO systems'));
@@ -52,7 +52,7 @@ test('the app does not present accountant-ready reports or claim ATO lodgement',
 
 
 test('GPS trip recorder remains available and legacy diary data stays readable', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(html, /function startTrip\(\)/);
   assert.match(html, /function resumeTrip\(\)/);
   assert.match(html, /function stopTrip\(\)/);
@@ -64,7 +64,7 @@ test('GPS trip recorder remains available and legacy diary data stays readable',
 
 
 test('maintenance watch and GPS trip-to-job workflow are present', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(html, /function maintenanceAlertsHtml\(\)/);
   assert.match(html, /function exportTripsCsv\(\)/);
   assert.match(html, /function jobFromTrip\(tripId\)/);
@@ -76,7 +76,7 @@ test('maintenance watch and GPS trip-to-job workflow are present', async () => {
 
 
 test('trip recorder supports truck selection and pauses safely when app backgrounds', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(html, /id="tripVehicle"/);
   assert.match(html, /document\.addEventListener\('visibilitychange'/);
@@ -86,7 +86,7 @@ test('trip recorder supports truck selection and pauses safely when app backgrou
 
 
 test('all inline JavaScript in the app parses without syntax errors', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   const scripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
   assert.ok(scripts.length > 0, 'expected inline app scripts');
   for (const [i,script] of scripts.entries()) { try { new vm.Script(script,{filename:`index-inline-${i}.js`}); } catch (error) { throw new Error(`Inline script ${i} failed: ${error.stack}`); } }
@@ -131,7 +131,7 @@ test('fuel interval calculation ignores incomplete or invalid intervals', () => 
 });
 
 test('fuel tracking captures litres, odometer and full-tank boundary', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/id="ffull"/);
   assert.match(html,/pricePerLitre/);
   assert.match(html,/function fuelIntervalStats\(v\)/);
@@ -142,7 +142,7 @@ test('fuel tracking captures litres, odometer and full-tank boundary', async () 
 
 
 test('fuel trend alerts require four intervals and flag material deterioration', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/function fuelEfficiencyAlert\(v\)/);
   assert.match(html,/intervals\.length<4/);
   assert.match(html,/change>=15/);
@@ -152,7 +152,7 @@ test('fuel trend alerts require four intervals and flag material deterioration',
 
 
 test('true-cost job estimate uses measured fuel cost and allocates non-fuel truck costs', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/function vehicleNonFuelCostPerKm\(v\)/);
   assert.match(html,/function jobCostBreakdown\(j\)/);
   assert.match(html,/fuelStats\.km\?fuelStats\.costPerKm\*num\(j\.distance\):jobFuel\(j\)/);
@@ -161,7 +161,7 @@ test('true-cost job estimate uses measured fuel cost and allocates non-fuel truc
 });
 
 test('minimum charge calculator prices in a requested margin without division by zero', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/function minimumJobRevenue\(cost,marginPercent\)/);
   assert.match(html,/id="jmargin"/);
   assert.match(html,/Minimum revenue for target margin/);
@@ -171,7 +171,7 @@ test('minimum charge calculator prices in a requested margin without division by
 
 
 test('tyre lifecycle tracks fitted distance, cost per km and removal odometer', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/function tyreDistance\(t\)/);
   assert.match(html,/function tyreCostPerKm\(t\)/);
   assert.match(html,/function tyreModal\(\)/);
@@ -182,7 +182,7 @@ test('tyre lifecycle tracks fitted distance, cost per km and removal odometer', 
 
 
 test('weigh station finder supports driver status reports with freshness limits', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(html, /NHVR weigh stations & weighbridges/);
   assert.match(html, /function saveWeighReport\(siteId\)/);
   assert.match(html, /function latestWeighReport\(siteId\)/);
@@ -196,7 +196,7 @@ test('weigh station finder supports driver status reports with freshness limits'
 
 
 test('national NMI public weighbridge locations are included across every state and territory', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   for (const state of ['ACT','NSW','NT','QLD','SA','TAS','VIC','WA']) assert.match(html, new RegExp("state:'"+state+"'"));
   assert.match(html, /PW-0330/);
   assert.match(html, /PW-0226/);
@@ -210,7 +210,7 @@ test('national NMI public weighbridge locations are included across every state 
 
 
 test('truckie joke board stores, renders safely, reacts and removes posts', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/jokes:Array\.isArray\(s\.jokes\)\?s\.jokes:\[\]/);
   assert.match(html,/function postJoke\(\)/);
   assert.match(html,/function renderJokes\(\)/);
@@ -223,7 +223,7 @@ test('truckie joke board stores, renders safely, reacts and removes posts', asyn
 });
 
 test('Australian truckie terminology appears in primary navigation and greetings', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/G'day, truckie\./);
   assert.match(html,/>Running Costs</);
   assert.match(html,/>My Trucks</);
@@ -232,7 +232,7 @@ test('Australian truckie terminology appears in primary navigation and greetings
 
 
 test('Australian truck terminology uses local tyre and rego wording', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/Axle \/ tyre position/);
   assert.match(html,/Fitted date/);
   assert.match(html,/Rego \/ year/);
@@ -243,7 +243,7 @@ test('Australian truck terminology uses local tyre and rego wording', async () =
 
 
 test('Joke Stop has its own navigation tab and dedicated page', async () => {
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
  assert.match(html,/data-tab="jokes" onclick="go\('jokes'\)"/);
  assert.match(html,/jokes:jokesPage/);
  assert.match(html,/function jokesPage\(c\)/);
@@ -251,7 +251,7 @@ test('Joke Stop has its own navigation tab and dedicated page', async () => {
 });
 
 test('privacy and terms documents are present and linked from the app', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   const privacy=await readFile(new URL('../privacy.html',import.meta.url),'utf8');
   const terms=await readFile(new URL('../terms.html',import.meta.url),'utf8');
   assert.match(html,/href="privacy\.html"/);
@@ -266,7 +266,7 @@ test('privacy and terms documents are present and linked from the app', async ()
 
 test('cloud authentication client script parses and uses per-user RLS workspace storage', async () => {
   const cloud = await readFile(new URL('../cloud-auth.js', import.meta.url), 'utf8');
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../app.html', import.meta.url), 'utf8');
   assert.match(html, /supabase-js@2\/dist\/umd\/supabase\.js/);
   assert.match(html, /cloud-auth\.js/);
   new vm.Script(cloud, { filename: 'cloud-auth.js' });
@@ -284,7 +284,7 @@ test('cloud authentication client script parses and uses per-user RLS workspace 
 });
 
 test('ATO and BAS due-date reminders are private workspace data with no false lodgement claim', async () => {
-  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   const auth=await readFile(new URL('../cloud-auth.js',import.meta.url),'utf8');
   assert.ok(html.includes('atoReminders:Array.isArray(s.atoReminders)'));
   assert.ok(html.includes('function saveAtoReminder()'));
@@ -295,7 +295,7 @@ test('ATO and BAS due-date reminders are private workspace data with no false lo
 });
 
 test('retired diary and publisher controls are absent from the app and landing page', async () => {
-  const [app, landing, auth] = await Promise.all(['index.html', 'landing.html', 'cloud-auth.js']
+  const [app, landing, auth] = await Promise.all(['app.html', 'index.html', 'cloud-auth.js']
     .map(file => readFile(new URL('../' + file, import.meta.url), 'utf8')));
   assert.doesNotMatch(app + landing + auth, /Diary Truckie|Add diary entry|NHVR official updates|NHVR publishing/i);
   assert.match(app, /National weigh location finder/);

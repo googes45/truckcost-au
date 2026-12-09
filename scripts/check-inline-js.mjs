@@ -1,12 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-  .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes))
-  .map(([, , source], index) => ({ filename: `index.html:inline-script-${index + 1}`, source }));
-
-for (const item of inlineScripts) new vm.Script(item.source, { filename: item.filename });
-const cloudAuth = await readFile(new URL('../cloud-auth.js', import.meta.url), 'utf8');
-new vm.Script(cloudAuth, { filename: 'cloud-auth.js' });
-console.log(`Syntax OK: ${inlineScripts.length} inline script(s) and cloud-auth.js`);
+for (const file of ['index.html', 'app.html', 'landing.html']) {
+  const html = await readFile(new URL('../' + file, import.meta.url), 'utf8');
+  for (const [index, [, attributes, source]] of [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].entries()) {
+    if (/\bsrc\s*=/.test(attributes)) continue;
+    if (/application\/ld\+json/.test(attributes)) JSON.parse(source);
+    else new vm.Script(source, { filename: `${file}:inline-script-${index + 1}` });
+  }
+}
+for (const file of ['cloud-auth.js', 'home-route.js', 'home.js', 'sw.js']) {
+  new vm.Script(await readFile(new URL('../' + file, import.meta.url), 'utf8'), { filename: file });
+}
+console.log('Syntax OK: homepage, app, legacy route, authentication and service worker');

@@ -2,8 +2,12 @@
 
 TruckingCostr AU is a mobile-first Australian truck operating-cost and job-record PWA. This release is a **public beta for evaluation**, not production SaaS or an approved compliance product.
 
-## Open the beta
-https://googes45.github.io/truckcost-au/
+## Open the website and app
+
+- Public website: https://truckingcostrau.com.au/
+- Driver app: https://truckingcostrau.com.au/app.html
+
+`index.html` is the crawlable public homepage. `app.html` contains the existing cloud workspace. `landing.html` redirects old links to the homepage. Authentication callbacks sent to the root are forwarded to the app on the same origin. Native packaging copies `app.html` to `www/index.html`, keeping the workspace as the native entry point.
 
 On Android Chrome, use **Install app** / **Add to Home screen** if offered.
 
@@ -40,7 +44,7 @@ Automated tests do not replace hands-on Android/iOS browser testing, accessibili
 
 ## Lifetime free access for invited users
 
-The owner can grant selected people lifetime complimentary access by email. They receive the normal app link (`https://googes45.github.io/truckcost-au/`), create an account with that exact email address, and their grant is automatically attached when they register. Their account shows **LIFETIME FREE ACCESS**. The owner manages grants and revocations in the private Supabase SQL Editor using the owner-only instructions in `admin/lifetime-access.sql`. Do not share that SQL workflow with invited users. This entitlement is prepared for subscription billing; payment processing is not live yet.
+The owner can grant selected people lifetime complimentary access by email. They receive the normal app link (`https://truckingcostrau.com.au/app.html`), create an account with that exact email address, and their grant is automatically attached when they register. Their account shows **LIFETIME FREE ACCESS**. The owner manages grants and revocations in the private Supabase SQL Editor using the owner-only instructions in `admin/lifetime-access.sql`. Do not share that SQL workflow with invited users. This entitlement is prepared for subscription billing; payment processing is not live yet.
 
 ## First-time authentication configuration
 

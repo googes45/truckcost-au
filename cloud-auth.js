@@ -180,6 +180,39 @@
       if (app) app.inert = false;
     }
   };
+  // Authenticated Owner-Driver billing. The server determines price and entitlement.
+  let billingBusy = false;
+  window.ownerBilling = async function (action) {
+    const scope = workspace;
+    const panel = document.getElementById('ownerBillingStatus');
+    if (!panel || billingBusy) return;
+    if (!scope?.ready || !session || recoveringPassword || leaving) { panel.textContent = 'Sign in to manage subscriptions.'; return; }
+    billingBusy = true;
+    const buttons = Array.from(document.querySelectorAll('[data-owner-billing]'));
+    buttons.forEach(b => b.disabled = true);
+    panel.textContent = 'Checking billing…';
+    try {
+      const { data: auth, error: authError } = await client.auth.getSession();
+      if (authError || !auth.session || auth.session.user.id !== scope.user.id || workspace !== scope) throw Error('session');
+      const { data, error } = await client.functions.invoke('owner-billing', { body: { action }, headers: { Authorization: 'Bearer ' + auth.session.access_token } });
+      if (workspace !== scope || !panel.isConnected) return;
+      if (error || !data || data.error) throw Error('billing');
+      if (action === 'checkout' || action === 'portal') {
+        const url = new URL(data.url);
+        const expected = action === 'checkout' ? 'https://checkout.stripe.com' : 'https://billing.stripe.com';
+        if (url.origin !== expected) throw Error('redirect');
+        location.assign(url.href);
+        return;
+      }
+      panel.textContent = 'Account plan: ' + String(data.plan || 'unknown') + '. ' + (data.enabled ? 'Checkout available.' : 'Checkout temporarily unavailable.');
+      buttons.forEach(b => { if (b.dataset.ownerBilling === 'checkout') b.hidden = data.plan !== 'free' || !data.enabled; if (b.dataset.ownerBilling === 'portal') b.hidden = !data.manage; });
+    } catch (_) {
+      if (workspace === scope && panel.isConnected) panel.textContent = 'Billing could not be completed. Refresh status or try again.';
+    } finally {
+      billingBusy = false;
+      buttons.forEach(b => b.disabled = false);
+    }
+  };
   window.deleteAccount = async function () {
     if (leaving) return;
     if (!session || !workspace?.ready) return message('Sign in before requesting account deletion.');

@@ -85,7 +85,30 @@ body{font-size:18px}
 .hero .actions .button{font-size:13px;padding:9px 11px}
 .hero .note{font-size:12px;line-height:1.4;margin:10px 0 0}
 }
-</style></head>
+</style><style id="membership-prices">
+#pricing .plans{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:20px;align-items:stretch}
+#pricing .card{padding:clamp(18px,3.5vw,34px);min-width:0}
+#pricing h3{margin:0 0 .5rem;font-size:clamp(1.35rem,2.4vw,1.7rem);line-height:1.25}
+#pricing .driver{border-top:4px solid var(--gold);display:flex;flex-direction:column;align-items:flex-start}
+#pricing .driver .price{font-size:clamp(2.25rem,4vw,3.1rem);letter-spacing:-.04em;line-height:1.2;margin:20px 0 8px}
+#pricing .driver .price span{letter-spacing:normal;line-height:1.45;color:var(--white);margin:.35rem 0}
+#pricing .driver .taxed{color:var(--gold);font-weight:700}
+#pricing .driver .detail{margin:18px 0 26px}
+#pricing .driver .action-end{margin-top:auto}
+#pricing .fleet-table{border-top:4px solid var(--blue)}
+#pricing table{width:100%;border-collapse:collapse;margin:14px 0;font-size:clamp(.93rem,1.75vw,1.1rem);font-variant-numeric:tabular-nums}
+#pricing th,#pricing td{text-align:right;padding:.55rem 0;border-bottom:1px solid #395574}
+#pricing th:first-child{text-align:left}
+#pricing thead th{font-size:.9rem;font-weight:600;color:#c6d5e6;vertical-align:bottom}
+#pricing tbody td:first-of-type{font-weight:700}
+#pricing .plan-note{font-size:1rem;margin:12px 0;line-height:1.5}
+#pricing .button{white-space:normal;text-align:center;max-width:100%}
+#pricing .email{display:inline-block;font-weight:600;color:#dcecff;font-size:1rem;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+#pricing .ask{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.1rem;margin-top:20px}
+@media(max-width:810px){#pricing .plans{grid-template-columns:1fr}#pricing .card{padding:22px}#pricing .driver .price{margin-top:12px}#pricing .ask{gap:.85rem}}
+@media(max-width:400px){#pricing .card{padding:17px 14px}#pricing .wrap{width:calc(100% - 26px)}#pricing thead th{font-size:.83rem}#pricing .button{width:100%}}
+</style>
+</head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
@@ -101,12 +124,35 @@ body{font-size:18px}
 <article class="card"><div class="ico">⚖</div><h3>Weighbridge information</h3><p>Browse a public weighbridge directory and a separately identified roadside inspection location starter list. Check details with the site operator.</p><span class="tag live">Directory in beta</span></article>
 <article class="card"><div class="ico">◷</div><h3>Maintenance and due-date reminders</h3><p>Keep servicing reminders and private, user-entered ATO/BAS due dates in view.</p><span class="tag live">Available in beta</span></article>
 <article class="card"><div class="ico">☻</div><h3>Driver community tools</h3><p>Private joke board and driver weighbridge status records are available; a shared public live feed is not connected.</p><span class="tag live">Private beta tools</span></article>
-<article class="card"><div class="ico">▧</div><h3>Future business integrations</h3><p>Subscription billing, authorised BAS lodgement and deeper business integrations are future release work, not active services.</p><span class="tag">Not yet live</span></article>
+<article class="card"><div class="ico">▧</div><h3>Future business integrations</h3><p>The beta includes private reminders. Direct BAS lodgement is still in development.</p><span class="tag">Not yet live</span></article>
 </div></div></section>
-<section class="content dark" id="fleet"><div class="wrap"><div class="sectionhead"><div class="eyebrow">For transport businesses</div><h2>One fleet. More than trucks.</h2><p>Fleet HQ is being expanded from a truck register into a complete fleet and equipment register. The expanded register is in development and is not yet available in the public beta.</p></div><div class="cards"><article class="card"><h3>Trucks</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Trailers</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Dollies</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Forklifts</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Pallet jacks</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Heavy machinery</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Other equipment</h3><p>Planned asset identification, equipment details and status tracking.</p></article></div><div class="actions"><a class="button" href="./app.html">Explore the existing beta</a></div></div></section>
-<section class="content" id="pricing"><div class="wrap"><div class="sectionhead"><div class="eyebrow">Membership and fleet plans</div><h2>Built for businesses of every size.</h2><p>Explore the beta while commercial subscriptions are prepared. Paid checkout is not available yet.</p></div><div class="cards"><article class="card"><h3>Owner-Driver</h3><p class="price">A$14.99 <span>/ month + GST</span></p><p>A$16.49 including GST. The planned individual cost and job management subscription.</p><span class="tag">Paid checkout coming soon</span></article><article class="card"><h3>Fleet operators</h3><p>Fleet account and equipment management tools.</p><span class="tag">Pricing pending</span></article><article class="card"><h3>Enterprise</h3><p>Planned larger fleet packages.</p><span class="tag">Coming later</span></article></div></div></section>
+<section class="content dark" id="fleet"><div class="wrap"><div class="sectionhead"><div class="eyebrow">For transport businesses</div><h2>One fleet. More than trucks.</h2><p>Fleet HQ is being expanded from a truck register into a complete fleet and equipment register. The expanded register is in development and is not yet available in the public beta.</p></div><div class="cards"><article class="card"><h3>Trucks</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Trailers</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Dollies</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Forklifts</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Pallet jacks</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Heavy machinery</h3><p>Planned asset identification, equipment details and status tracking.</p></article><article class="card"><h3>Other equipment</h3><p>Planned asset identification, equipment details and status tracking.</p></article></div><div class="actions"><a class="button" href="#pricing">See fleet prices</a></div></div></section>
+<section class="content" id="pricing" aria-labelledby="pricing-title">
+<div class="wrap">
+<div class="sectionhead"><div class="eyebrow">Monthly pricing</div><h2 id="pricing-title">Owner-driver and fleet plans</h2>
+<p>All prices are in Australian dollars. Fleet rates cover the whole fleet up to the truck limit shown.</p></div>
+<div class="plans">
+<article class="card driver"><h3>Owner-Driver</h3><p>One driver. One private workspace.</p>
+<p class="price">A$14.99<span>per month + GST</span></p>
+<p class="taxed">A$16.49 a month including GST</p>
+<p class="detail">Keep truck costs, fuel records and job margins together. The web plan adds cloud sync across your devices.</p>
+<div class="action-end"><a class="button" href="./app.html">Try the free demo</a>
+<p class="plan-note" id="owner-availability">Paid checkout is still in setup. You can try the demo without a card.</p>
+<a class="email" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20Owner-Driver%20enquiry">Ask about Owner-Driver access</a></div></article>
+<article class="card fleet-table"><h3>Fleet software</h3><p>Monthly rates for fleet operators</p>
+<table aria-label="Monthly fleet software prices in Australian dollars"><thead><tr><th scope="col">Trucks<br>up to</th><th scope="col">Excl. GST</th><th scope="col">Incl. GST</th></tr></thead>
+<tbody><tr><th scope="row">5</th><td>$195</td><td>$214.50</td></tr>
+<tr><th scope="row">10</th><td>$370</td><td>$407</td></tr>
+<tr><th scope="row">25</th><td>$875</td><td>$962.50</td></tr>
+<tr><th scope="row">50</th><td>$1,650</td><td>$1,815</td></tr>
+<tr><th scope="row">100</th><td>$3,100</td><td>$3,410</td></tr>
+<tr><th scope="row">101+</th><td colspan="2">Custom quote</td></tr></tbody></table>
+<p class="plan-note">Fleet plans are available for enquiry while shared access is in development. We quote device bundles separately under a minimum-term agreement.</p>
+<div class="ask"><a class="button alt" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20fleet%20quote&amp;body=Hi%20James%2C%0D%0A%0D%0APlease%20quote%20for%20my%20fleet.%0D%0ABusiness%20name%3A%20%0D%0ANumber%20of%20trucks%3A%20%0D%0ADevices%20required%3A%20%0D%0APreferred%20contact%3A%20">Request a fleet quote</a>
+<a class="email" href="mailto:jeemswelding2@gmail.com">jeemswelding2@gmail.com</a></div></article>
+</div></div></section>
 <section class="content dark" id="how"><div class="wrap"><div class="sectionhead"><div class="eyebrow">A simple starting point</div><h2>From the cab to clarity.</h2><p>Build a better picture of your operation as you enter your own information.</p></div><div class="steps"><article class="step"><b>01</b><h3>Add your truck details</h3><p>Enter the costs and records that keep your truck earning.</p></article><article class="step"><b>02</b><h3>Record the work</h3><p>Save job information and review the costs and revenue involved.</p></article><article class="step"><b>03</b><h3>Use your numbers</h3><p>Review your figures to help make more informed business decisions.</p></article></div></div></section>
-<section class="content" id="status"><div class="wrap"><div class="disclaimer"><strong>A straight-up note:</strong> TruckingCostr AU is currently a beta, not a production-ready paid service or approved compliance product. GPS may stop when the app is backgrounded or the device is locked. ATO/BAS reminders are private and user-entered; direct ATO lodgement is not available. Subscription billing and shared public driver feeds are not live. Calculations are estimates based on information entered by the user.</div></div></section>
+<section class="content" id="status"><div class="wrap"><div class="disclaimer"><strong>A straight-up note:</strong> TruckingCostr AU is in beta. It does not replace required compliance records. GPS may stop when the app is backgrounded or the device is locked. ATO/BAS reminders are private and user-entered; direct ATO lodgement is not available. Shared public driver feeds are unavailable. Calculations are estimates based on information entered by the user.</div></div></section>
 <section class="cta"><div class="wrap"><div class="eyebrow">Your business. Your numbers.</div><h2>Make every kilometre <span class="gold">count.</span></h2><p>Get a clearer view of what it costs to keep your truck on the road — and what your next job needs to bring in.</p><a class="button" href="./app.html">Open TruckingCostr AU beta</a></div></section>
 </main>
 <footer><div class="wrap foot"><div class="brand">TRUCKINGCOSTR <span>AU</span></div><div>Know Your Costs. Own Your Road.</div><div><a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./delete-account.html">Account deletion</a> · <a href="./app.html">Open app</a></div><div>Official domain: truckingcostrau.com.au</div></div></footer>

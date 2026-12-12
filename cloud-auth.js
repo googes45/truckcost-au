@@ -15,6 +15,9 @@
   // Keep the password form visible until the user chooses a new password.
   const recoveryLink = /(?:[?#&])type=recovery(?:[&#]|$)/.test(location.href);
   if (recoveryLink) recoveringPassword = true;
+  // Only an explicit web plan link should change the first screen after sign-in.
+  let ownerPlanRequested = !window.TruckingCostrNative?.isNative &&
+    location.search === '?plan=owner-driver' && !location.hash;
   function message(text) { const el = document.getElementById('cloudAuthMessage'); if (el) el.textContent = text; }
   function status(text) { const el = document.getElementById('cloudStatus'); if (el) el.textContent = text; }
   function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
@@ -140,6 +143,20 @@
       scope.ready = true;
       if (!hasCloud) markDirty(scope);
       window.showApp();
+      if (ownerPlanRequested && !recoveringPassword) {
+        ownerPlanRequested = false;
+        window.requestAnimationFrame(() => {
+          if (workspace !== scope || !scope.ready || leaving || recoveringPassword) return;
+          window.go('more');
+          const plan = document.getElementById('ownerBillingStatus');
+          if (!plan) return;
+          plan.tabIndex = -1;
+          plan.focus({ preventScroll: true });
+          plan.scrollIntoView({ block: 'center' });
+          // Opening this link must never create a Checkout Session or start a payment.
+          void window.ownerBilling('status');
+        });
+      }
       if (scope.saved === scope.revision) status(lifetimeFree ? '★ LIFETIME FREE ACCESS' : '● CLOUD SYNCED');
     } catch (e) {
       if (workspace !== scope) return;
@@ -251,5 +268,11 @@
     if (event === 'SIGNED_IN') { backupAuthGeneration++; backupAuthHasSession = true; if (recoveringPassword) showPasswordRecovery(); }
   });
   if (recoveringPassword) showPasswordRecovery(); else showLogin();
+  if (ownerPlanRequested && !recoveringPassword) {
+    const heading = login?.querySelector('h2');
+    if (heading) heading.textContent = 'Owner-Driver subscription';
+    const intro = login?.querySelector('h2 + p');
+    if (intro) intro.textContent = 'Sign in or create an account to review the A$16.49 monthly plan including GST. You’ll confirm payment on Stripe.';
+  }
   client.auth.getSession().then(({ data, error }) => { if (error) return message(error.message); backupSessionKnown = true; backupAuthHasSession ||= !!data.session; if (recoveringPassword) return showPasswordRecovery(); if (data.session) loadWorkspace(data.session); });
 })();

@@ -103,6 +103,9 @@ body{font-size:18px}
 #pricing tbody td:first-of-type{font-weight:700}
 #pricing .plan-note{font-size:1rem;margin:12px 0;line-height:1.5}
 #pricing .button{white-space:normal;text-align:center;max-width:100%}
+#pricing .plan-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#pricing .button[hidden]{display:none}
+#owner-subscribe:not([hidden]) + .button{background:transparent;color:var(--white);border:1px solid #1E90FF}
 #pricing .email{display:inline-block;font-weight:600;color:#dcecff;font-size:1rem;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
 #pricing .ask{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.1rem;margin-top:20px}
 @media(max-width:810px){#pricing .plans{grid-template-columns:1fr}#pricing .card{padding:22px}#pricing .driver .price{margin-top:12px}#pricing .ask{gap:.85rem}}
@@ -136,8 +139,10 @@ body{font-size:18px}
 <p class="price">A$14.99<span>per month + GST</span></p>
 <p class="taxed">A$16.49 a month including GST</p>
 <p class="detail">Keep truck costs, fuel records and job margins together. The web plan adds cloud sync across your devices.</p>
-<div class="action-end"><a class="button" href="./app.html">Try the free demo</a>
-<p class="plan-note" id="owner-availability">Paid checkout is still in setup. You can try the demo without a card.</p>
+<div class="action-end"><div class="plan-actions">
+<a class="button" id="owner-subscribe" href="./app.html?plan=owner-driver" hidden>Subscribe now</a>
+<a class="button" href="./app.html">Try the free demo</a></div>
+<p class="plan-note" id="owner-availability" role="status">Sign in to the app and select More to check your subscription options.</p>
 <a class="email" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20Owner-Driver%20enquiry">Ask about Owner-Driver access</a></div></article>
 <article class="card fleet-table"><h3>Fleet software</h3><p>Monthly rates for fleet operators</p>
 <table aria-label="Monthly fleet software prices in Australian dollars"><thead><tr><th scope="col">Trucks<br>up to</th><th scope="col">Excl. GST</th><th scope="col">Incl. GST</th></tr></thead>

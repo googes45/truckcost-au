@@ -19,3 +19,34 @@ document.addEventListener('keydown', event => {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
+
+// Only the public availability flag is used here. The app checks the driver's own plan.
+async function checkOwnerPlan() {
+  const link = document.getElementById('owner-subscribe');
+  const note = document.getElementById('owner-availability');
+  if (!link || !note) return;
+  link.hidden = true;
+  note.textContent = 'Checking checkout availability…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch('https://yxbuafwhfyxyrfvzbzpb.supabase.co/functions/v1/owner-billing', {
+      cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal
+    });
+    if (response.ok && (await response.json()).enabled === true) {
+      link.hidden = false;
+      note.textContent = 'Sign in or create an account, then confirm your subscription on Stripe.';
+    } else {
+      note.textContent = 'Checkout is temporarily unavailable. You can still try the demo without a card.';
+    }
+  } catch {
+    note.textContent = 'We couldn’t check availability. Open the app and select More to check your plan.';
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+checkOwnerPlan();
+window.addEventListener('pageshow', event => {
+  if (event.persisted) checkOwnerPlan();
+});

@@ -1,3 +1,5 @@
+> **Historical proposal from November 2026.** The [current fleet software pricing](https://truckingcostrau.com.au/#pricing) supersedes the software figures and any totals based on them below. Device bundles remain subject to individual quotes.
+
 # TruckingCostr AU — proposed fleet pricing and device-inclusive contracts
 Updated 10 November 2026. **Owner-selected proposal; not an activated checkout, binding quote or live offer.**
 

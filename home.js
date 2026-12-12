@@ -50,3 +50,35 @@ checkOwnerPlan();
 window.addEventListener('pageshow', event => {
   if (event.persisted) checkOwnerPlan();
 });
+
+// Quote software for the actual fleet size. All calculations use integer cents.
+function monthlyFleetCost(count) {
+  if (!Number.isSafeInteger(count) || count < 1 || count > 100) return null;
+  const net = count * 1400;
+  return { net, gross: net + Math.round(net / 10) };
+}
+
+function showFleetEstimate() {
+  const box = document.getElementById('fleet-estimate');
+  if (!box) return;
+  const input = document.getElementById('fleet-count');
+  const output = document.getElementById('fleet-result');
+  const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+  function update() {
+    const count = input.valueAsNumber;
+    const cost = monthlyFleetCost(count);
+    if (!cost) {
+      output.textContent = Number.isSafeInteger(count) && count > 100
+        ? 'Request a custom quote for 101 or more trucks.'
+        : 'Enter a whole number of trucks, starting at 1.';
+      return;
+    }
+    const total = document.createElement('strong');
+    total.textContent = aud.format(cost.gross / 100) + ' a month incl. GST';
+    output.replaceChildren(total, aud.format(cost.net / 100) + ' before GST');
+  }
+  input.addEventListener('input', update);
+  update();
+  box.hidden = false;
+}
+showFleetEstimate();

@@ -96,6 +96,15 @@ body{font-size:18px}
 #pricing .driver .detail{margin:18px 0 26px}
 #pricing .driver .action-end{margin-top:auto}
 #pricing .fleet-table{border-top:4px solid var(--blue)}
+#pricing .fleet-rate strong{font-size:1.15rem;color:var(--white)}
+#fleet-estimate:not([hidden]){display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding:14px 16px;background:var(--navy);border:1px solid var(--line);border-radius:10px}
+#fleet-estimate label{font-size:.92rem;display:grid;gap:4px;font-weight:600}
+#fleet-count{box-sizing:border-box;width:6rem;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid #7590ad;background:var(--ink);color:var(--white);font:inherit;font-size:1.1rem}
+#fleet-count:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#fleet-result{flex:1 1 13rem;font-size:.97rem;line-height:1.5;font-variant-numeric:tabular-nums}
+#fleet-result strong{display:block;color:var(--gold);font-size:1.15rem}
+#pricing .steps summary{cursor:pointer;color:#dcecff;font-weight:600}
+#pricing .steps p{font-size:.97rem;margin:8px 0}
 #pricing table{width:100%;border-collapse:collapse;margin:14px 0;font-size:clamp(.93rem,1.75vw,1.1rem);font-variant-numeric:tabular-nums}
 #pricing th,#pricing td{text-align:right;padding:.55rem 0;border-bottom:1px solid #395574}
 #pricing th:first-child{text-align:left}
@@ -133,7 +142,7 @@ body{font-size:18px}
 <section class="content" id="pricing" aria-labelledby="pricing-title">
 <div class="wrap">
 <div class="sectionhead"><div class="eyebrow">Monthly pricing</div><h2 id="pricing-title">Owner-driver and fleet plans</h2>
-<p>All prices are in Australian dollars. Fleet rates cover the whole fleet up to the truck limit shown.</p></div>
+<p>All prices are monthly in Australian dollars. Fleet examples show the total for the number of trucks listed.</p></div>
 <div class="plans">
 <article class="card driver"><h3>Owner-Driver</h3><p>One driver. One private workspace.</p>
 <p class="price">A$14.99<span>per month + GST</span></p>
@@ -144,15 +153,19 @@ body{font-size:18px}
 <a class="button" href="./app.html">Try the free demo</a></div>
 <p class="plan-note" id="owner-availability" role="status">Sign in to the app and select More to check your subscription options.</p>
 <a class="email" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20Owner-Driver%20enquiry">Ask about Owner-Driver access</a></div></article>
-<article class="card fleet-table"><h3>Fleet software</h3><p>Monthly rates for fleet operators</p>
-<table aria-label="Monthly fleet software prices in Australian dollars"><thead><tr><th scope="col">Trucks<br>up to</th><th scope="col">Excl. GST</th><th scope="col">Incl. GST</th></tr></thead>
-<tbody><tr><th scope="row">5</th><td>$195</td><td>$214.50</td></tr>
-<tr><th scope="row">10</th><td>$370</td><td>$407</td></tr>
-<tr><th scope="row">25</th><td>$875</td><td>$962.50</td></tr>
-<tr><th scope="row">50</th><td>$1,650</td><td>$1,815</td></tr>
-<tr><th scope="row">100</th><td>$3,100</td><td>$3,410</td></tr>
+<article class="card fleet-table"><h3>Fleet software</h3><p class="fleet-rate"><strong>A$14 per truck per month + GST</strong><br>A$15.40 including GST. Pay for the trucks you run.</p>
+<div id="fleet-estimate" hidden>
+<label for="fleet-count">Trucks<input id="fleet-count" type="number" inputmode="numeric" min="1" step="1" value="10"></label>
+<output for="fleet-count" id="fleet-result" aria-live="polite" aria-atomic="true"></output>
+</div>
+<table aria-label="Monthly fleet software examples in Australian dollars"><thead><tr><th scope="col">Trucks</th><th scope="col">Excl. GST</th><th scope="col">Incl. GST</th></tr></thead>
+<tbody><tr><th scope="row">5</th><td>$70</td><td>$77</td></tr>
+<tr><th scope="row">10</th><td>$140</td><td>$154</td></tr>
+<tr><th scope="row">25</th><td>$350</td><td>$385</td></tr>
+<tr><th scope="row">50</th><td>$700</td><td>$770</td></tr>
+<tr><th scope="row">100</th><td>$1,400</td><td>$1,540</td></tr>
 <tr><th scope="row">101+</th><td colspan="2">Custom quote</td></tr></tbody></table>
-<p class="plan-note">Fleet plans are available for enquiry while shared access is in development. We quote device bundles separately under a minimum-term agreement.</p>
+<p class="plan-note">Enquiries only while we develop shared fleet access. Device bundles are quoted separately under a minimum-term agreement.</p>
 <div class="ask"><a class="button alt" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20fleet%20quote&amp;body=Hi%20James%2C%0D%0A%0D%0APlease%20quote%20for%20my%20fleet.%0D%0ABusiness%20name%3A%20%0D%0ANumber%20of%20trucks%3A%20%0D%0ADevices%20required%3A%20%0D%0APreferred%20contact%3A%20">Request a fleet quote</a>
 <a class="email" href="mailto:jeemswelding2@gmail.com">jeemswelding2@gmail.com</a></div></article>
 </div></div></section>

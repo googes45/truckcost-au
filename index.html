@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="preload" href="assets/sunset-truck.webp" as="image">
+
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"TruckingCostr AU","alternateName":"TruckingCostr","url":"https://truckingcostrau.com.au/","inLanguage":"en-AU","description":"Truck cost calculator and job management tools for Australian truck drivers."}</script>
 <style>
 :root{--ink:#081225;--navy:#102441;--panel:#142b49;--gold:#FF7A00;--blue:#1E90FF;--pale:#E9EEF5;--white:#f7f8fb;--muted:#bac7d8;--line:#304966;--green:#a8dfb9}
@@ -120,12 +120,26 @@ body{font-size:18px}
 @media(max-width:810px){#pricing .plans{grid-template-columns:1fr}#pricing .card{padding:22px}#pricing .driver .price{margin-top:12px}#pricing .ask{gap:.85rem}}
 @media(max-width:400px){#pricing .card{padding:17px 14px}#pricing .wrap{width:calc(100% - 26px)}#pricing thead th{font-size:.83rem}#pricing .button{width:100%}}
 </style>
+<script>
+let scheme="blue";
+try{const saved=localStorage.getItem("tc-colour");if(["blue","gold","red"].includes(saved))scheme=saved}catch{}
+document.documentElement.dataset.scheme=scheme;
+</script>
+<link rel="stylesheet" href="assets/road-colours.css">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
 <main id="main-content">
-<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#features">Explore features</a></div><p class="note">Straight-talking tools for the people who keep Australia moving.</p></div>
+<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#features">Explore features</a></div><label class="scheme">Colour scheme<select id="road-colour"><option value="blue">Dark Blue &amp; Silver</option><option value="gold">Black, Gold &amp; Chrome</option><option value="red">Black, Red &amp; White</option></select></label>
+<script>
+const colourPicker=document.getElementById("road-colour");
+colourPicker.value=scheme;
+colourPicker.addEventListener("change",()=>{
+ document.documentElement.dataset.scheme=colourPicker.value;
+ try{localStorage.setItem("tc-colour",colourPicker.value)}catch{}
+});
+</script></div>
 </div></section>
 <div class="trust"><div class="wrap trustrow"><div><span>✓</span> Made for Australian transport</div><div><span>✓</span> Practical cost visibility</div><div><span>✓</span> Built around real truck work</div></div></div>
 <section class="content" id="features"><div class="wrap"><div class="sectionhead"><div class="eyebrow">Tools with a purpose</div><h2>Less guesswork. More control.</h2><p>A practical toolkit for the numbers and records behind an Australian trucking business.</p></div><div class="cards">

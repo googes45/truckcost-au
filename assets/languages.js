@@ -2,6 +2,18 @@
 (() => {
 'use strict';
 const messages = {
+ "View plans and pricing": ["प्लान और कीमतें देखें","ਪਲਾਨ ਅਤੇ ਕੀਮਤਾਂ ਵੇਖੋ"],
+ "Request a fleet quote": ["फ़्लीट का कोटेशन माँगें","ਫਲੀਟ ਲਈ ਕੀਮਤ ਪੁੱਛੋ"],
+ "Create or open a fleet, register your trucks and review the monthly total before you pay. Device bundles are quoted separately under a minimum-term agreement.": ["फ़्लीट बनाएँ या खोलें, ट्रक दर्ज करें और भुगतान से पहले मासिक कुल देखें। डिवाइस पैकेज का कोटेशन न्यूनतम अवधि के अनुबंध के तहत अलग से मिलता है।","ਫਲੀਟ ਬਣਾਓ ਜਾਂ ਖੋਲ੍ਹੋ, ਟਰੱਕ ਦਰਜ ਕਰੋ ਅਤੇ ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਮਹੀਨਾਵਾਰ ਕੁੱਲ ਵੇਖੋ। ਡਿਵਾਈਸ ਪੈਕੇਜ ਦੀ ਕੀਮਤ ਘੱਟੋ-ਘੱਟ ਮਿਆਦ ਦੇ ਇਕਰਾਰਨਾਮੇ ਤਹਿਤ ਵੱਖਰੀ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।"],
+ "Renews monthly. Manage or cancel your subscription in the app.": ["हर महीने नवीनीकरण होता है। ऐप में सदस्यता प्रबंधित या रद्द करें।","ਹਰ ਮਹੀਨੇ ਨਵਿਆਇਆ ਜਾਂਦਾ ਹੈ। ਐਪ ਵਿੱਚ ਮੈਂਬਰਸ਼ਿਪ ਦਾ ਪ੍ਰਬੰਧ ਕਰੋ ਜਾਂ ਰੱਦ ਕਰੋ।"],
+ "Resend verification email": ["पुष्टि ईमेल फिर भेजें","ਪੁਸ਼ਟੀ ਈਮੇਲ ਮੁੜ ਭੇਜੋ"],
+ "Owner-Driver plan": ["मालिक-चालक प्लान","ਮਾਲਕ-ਡਰਾਈਵਰ ਪਲਾਨ"],
+ "Sign in or create an account to register your fleet. Review A$15.40 per truck per month including GST before you pay.": ["अपनी फ़्लीट दर्ज करने के लिए साइन इन करें या खाता बनाएँ। भुगतान से पहले प्रति ट्रक प्रति माह GST सहित A$15.40 की दर देखें।","ਆਪਣੀ ਫਲੀਟ ਦਰਜ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ ਜਾਂ ਖਾਤਾ ਬਣਾਓ। ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਤੀ ਟਰੱਕ ਪ੍ਰਤੀ ਮਹੀਨਾ GST ਸਮੇਤ A$15.40 ਦੀ ਦਰ ਵੇਖੋ।"],
+ "Free plan. Subscribe to sync your personal records across devices.": ["मुफ़्त प्लान। अपने निजी रिकॉर्ड सभी डिवाइस पर सिंक करने के लिए सदस्यता लें।","ਮੁਫ਼ਤ ਪਲਾਨ। ਨਿੱਜੀ ਰਿਕਾਰਡ ਸਾਰੇ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਸਿੰਕ ਕਰਨ ਲਈ ਮੈਂਬਰਸ਼ਿਪ ਲਓ।"],
+ "Owner-Driver active. Cloud sync is included.": ["मालिक-चालक प्लान सक्रिय है। क्लाउड सिंक शामिल है।","ਮਾਲਕ-ਡਰਾਈਵਰ ਪਲਾਨ ਚਾਲੂ ਹੈ। ਕਲਾਊਡ ਸਿੰਕ ਸ਼ਾਮਲ ਹੈ।"],
+ "Payment has not been confirmed. Check subscription status again before paying. If you were charged, contact support.": ["भुगतान की पुष्टि नहीं हुई है। भुगतान करने से पहले सदस्यता की स्थिति फिर से जाँचें। अगर पैसे कट गए हैं तो सहायता टीम से संपर्क करें।","ਭੁਗਤਾਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ। ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਮੈਂਬਰਸ਼ਿਪ ਦੀ ਸਥਿਤੀ ਮੁੜ ਵੇਖੋ। ਜੇ ਪੈਸੇ ਕੱਟੇ ਗਏ ਹਨ ਤਾਂ ਸਹਾਇਤਾ ਟੀਮ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।"],
+ "● DEVICE ONLY": ["● केवल इस डिवाइस पर","● ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ"],
+ "● SIGNED IN": ["● साइन इन हो गया","● ਸਾਈਨ ਇਨ ਹੋ ਗਿਆ"],
  "Skip to content": [
   "मुख्य सामग्री पर जाएँ",
   "ਮੁੱਖ ਸਮੱਗਰੀ ’ਤੇ ਜਾਓ"

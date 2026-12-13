@@ -153,14 +153,14 @@ html:not([lang="en-AU"]) .actions{flex-wrap:wrap}
 html:not([lang="en-AU"]) .card{min-width:0;overflow-wrap:anywhere}
 @media(min-width:801px){html:not([lang="en-AU"]) header nav.wrap{height:auto;min-height:72px;flex-wrap:wrap;padding-block:8px}html:not([lang="en-AU"]) header .links{flex-wrap:wrap;justify-content:center;flex:1}}
 </style>
-<script defer src="assets/languages.js?v=2b7ace01"></script>
+<script defer src="assets/languages.js?v=20261214-1"></script>
 </head>
 <body>
 <div id="language-bar" translate="no"><label for="tc-language"><span aria-hidden="true">🌐</span> <span id="language-caption">Language</span></label><select autocomplete="off" id="tc-language" aria-label="Language / भाषा / ਭਾਸ਼ਾ"><option value="en" lang="en-AU">English (AU)</option><option value="hi" lang="hi">हिन्दी</option><option value="pa" lang="pa-Guru">ਪੰਜਾਬੀ</option></select></div>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
 <main id="main-content">
-<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#features">Explore features</a></div><label class="scheme">Colour scheme<select id="road-colour"><option value="blue">Dark Blue &amp; Silver</option><option value="gold">Black, Gold &amp; Chrome</option><option value="red">Black, Red &amp; White</option></select></label>
+<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#pricing">View plans and pricing</a></div><label class="scheme">Colour scheme<select id="road-colour"><option value="blue">Dark Blue &amp; Silver</option><option value="gold">Black, Gold &amp; Chrome</option><option value="red">Black, Red &amp; White</option></select></label>
 <details class="custom-colour">
 <summary>Request custom colour scheme</summary>
 <p><strong>A$53.90 once including GST</strong> (A$49 + GST) for one custom two-colour scheme. All three standard schemes are free.</p>
@@ -222,6 +222,7 @@ colourPicker.addEventListener("change",()=>{
 <div class="action-end"><div class="plan-actions">
 <a class="button" id="owner-subscribe" href="./app.html?plan=owner-driver" hidden>Subscribe now</a>
 <a class="button" href="./app.html">Try the free demo</a></div>
+<p class="plan-note">Renews monthly. Manage or cancel your subscription in the app.</p>
 <p class="plan-note" id="owner-availability" role="status">Sign in to the app and select More to check your subscription options.</p>
 </div></article>
 <article class="card fleet-table"><h3>Fleet software</h3><p class="fleet-rate"><strong>A$14 per truck per month + GST</strong><br>A$15.40 including GST. Pay for the trucks you run.</p>
@@ -236,8 +237,8 @@ colourPicker.addEventListener("change",()=>{
 <tr><th scope="row">50</th><td>$700</td><td>$770</td></tr>
 <tr><th scope="row">100</th><td>$1,400</td><td>$1,540</td></tr>
 <tr><th scope="row">101+</th><td colspan="2">Custom quote</td></tr></tbody></table>
-<p class="plan-note">Existing fleet owners can review monthly subscriptions in <a href="app.html">Fleet HQ</a> under View trucks and jobs. Device bundles are quoted separately under a minimum-term agreement.</p>
-<div class="ask"><a class="email" href="mailto:jeemswelding2@gmail.com">jeemswelding2@gmail.com</a></div></article>
+<p class="plan-note">Create or open a fleet, register your trucks and review the monthly total before you pay. Device bundles are quoted separately under a minimum-term agreement.</p>
+<div class="ask"><a class="button" href="./app.html?plan=fleet">Open Fleet HQ</a><a class="email" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20fleet%20quote">Request a fleet quote</a></div></article>
 </div></div></section>
 <section class="content dark" id="how"><div class="wrap"><div class="sectionhead"><div class="eyebrow">A simple starting point</div><h2>From the cab to clarity.</h2><p>Build a better picture of your operation as you enter your own information.</p></div><div class="steps"><article class="step"><b>01</b><h3>Add your truck details</h3><p>Enter the costs and records that keep your truck earning.</p></article><article class="step"><b>02</b><h3>Record the work</h3><p>Save job information and review the costs and revenue involved.</p></article><article class="step"><b>03</b><h3>Use your numbers</h3><p>Review your figures to help make more informed business decisions.</p></article></div></div></section>
 <section class="content" id="status"><div class="wrap"><div class="disclaimer"><strong>A straight-up note:</strong> TruckingCostr AU is in beta. It does not replace required compliance records. GPS may stop when the app is backgrounded or the device is locked. ATO/BAS reminders are private and user-entered; direct ATO lodgement is not available. Shared public driver feeds are unavailable. Calculations are estimates based on information entered by the user.</div></div></section>

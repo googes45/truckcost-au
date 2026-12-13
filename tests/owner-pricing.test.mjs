@@ -53,39 +53,54 @@ test('disabled, malformed or failed responses keep checkout hidden', async () =>
 });
 
 const auth = readFileSync(new URL('../cloud-auth.js', import.meta.url), 'utf8');
-async function driver(plan, suffix, enabled = true) {
+async function driver(plan, suffix, enabled = true, options = {}) {
+  const events = [], redirects = [], storage = options.storage || new Map();
+  const location = new URL('https://example.test/app.html' + suffix);
+  location.assign = url => redirects.push(url);
   const session = plan ? { user: { id: 'fixture', email: 'driver@example.invalid' } } : null;
   const calls = [], screens = [], elements = new Map();
   const field = id => {
     if (!elements.has(id)) elements.set(id, {
       classList: { add() {}, remove() {} }, style: {}, isConnected: true,
-      querySelector: field, focus() {}, scrollIntoView() {}
+      querySelector: field, remove() {}, focus() {}, scrollIntoView() {}, checkValidity: () => true, value: ''
     });
     return elements.get(id);
   };
   const subscribe = { dataset: { ownerBilling: 'checkout' }, hidden: true };
   const manage = { dataset: { ownerBilling: 'portal' }, hidden: true };
   const client = {
-    auth: { onAuthStateChange() {}, getSession: async () => ({ data: { session } }) },
-    from: table => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({
-      data: table === 'user_workspaces' ? { workspace: { jobs: [] } } : null
+    auth: {
+      onAuthStateChange() {}, getSession: async () => ({ data: { session } }),
+      signOut: async () => { events.push('signed-out'); return {}; },
+      signUp: async info => { events.push(['signup',info.options.emailRedirectTo]); return { data: {} }; },
+      resend: async info => { events.push(['resend',info.type,info.email,info.options.emailRedirectTo]); return {}; }
+    },
+    from: table => ({ upsert: async () => { events.push('write'); return {}; }, select: () => ({ eq: () => ({ maybeSingle: async () => ({
+      data: table === 'user_workspaces' && !options.empty ? { workspace: { jobs: [] } } : null
     }) }) }) }),
-    functions: { invoke: async (name, options) => {
-      calls.push([name, options.body.action]);
+    functions: { invoke: async (name, request) => {
+      if (name === 'colour-checkout') {
+        events.push(['colour-checkout',request.body.action]);
+        return { data: { state: 'none' } };
+      }
+      calls.push([name, request.body.action]);
+      if (['checkout','portal'].includes(request.body.action)) return {data:{url: options.url}};
       return { data: { enabled, plan, manage: plan === 'owner' } };
     } }
   };
   const window = {
-    supabase: { createClient: () => client }, save() {}, showApp() { screens.push('home'); },
+    URL, fleetPage: () => screens.push('fleet'), supabase: { createClient: () => client }, save() {}, showApp() { screens.push('home'); },
     go: tab => screens.push(tab), requestAnimationFrame: callback => callback()
   };
   vm.runInNewContext(auth, {
     window, document: { getElementById: field, querySelectorAll: () => [subscribe, manage] },
-    location: new URL('https://example.test/app.html' + suffix),
+    location, URLSearchParams, emptyState: () => ({jobs:[]}), toast() {},
+    confirm: () => !!options.accept,
+    localStorage: { setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k), removeItem: k => storage.delete(k) },
     normalise: data => data, state: {}, clearTimeout, setTimeout
   });
   await new Promise(resolve => setImmediate(resolve));
-  return { calls, screens, subscribe, manage, field };
+  return { calls, screens, subscribe, manage, field, events, redirects, window };
 }
 
 test('the plan link only checks eligibility after sign-in and never starts payment', async () => {
@@ -109,4 +124,68 @@ test('ordinary and password recovery links do not start billing checks', async (
     assert.deepEqual(result.calls, []);
     assert.equal(result.screens.includes('more'), false);
   }
+});
+
+test('only an explicit click redirects to the right Stripe service', async () => {
+  for (const [plan, action, host] of [['free','checkout','checkout'], ['owner','portal','billing']]) {
+    const url = 'https://' + host + '.stripe.com/example';
+    const result = await driver(plan, '?plan=owner-driver', true, {url});
+    assert.deepEqual(result.redirects, []);
+    assert.deepEqual(result.events,[['colour-checkout','status']]);
+    await result.window.ownerBilling(action);
+    assert.deepEqual(result.redirects, [url]);
+    for (const unsafe of ['http://' + host + '.stripe.com/example', url.replace('.com/', '.com.example/'), 'https://example.com', 'https://name@' + host + '.stripe.com/']) {
+      const other = await driver(plan,'?plan=owner-driver',true,{url:unsafe});
+      await other.window.ownerBilling(action);
+      assert.deepEqual(other.redirects, []);
+    }
+  }
+});
+
+test('checkout return refreshes server state without authorising access or starting another payment', async () => {
+  for (const plan of ['free','owner']) {
+    const result = await driver(plan, '?billing=return');
+    assert.deepEqual(result.calls, [['owner-billing', 'refresh']]);
+    assert.deepEqual(result.redirects, []);
+    assert.equal(result.subscribe.hidden, true);
+    assert.match(result.field('ownerBillingStatus').textContent,plan==='owner'?/active/:/not been confirmed/);
+  }
+});
+
+test('a new free account signs out without a rejected empty cloud write', async () => {
+  const user = await driver('free','?plan=owner-driver',true,{empty:true});
+  assert.equal(user.field('cloudStatus').textContent,'● DEVICE ONLY');
+  await user.window.signOut();
+  assert.ok(user.events.includes('signed-out'));
+  assert.ok(!user.events.includes('write'));
+});
+
+test('a free driver can cancel sign-out and export changes stored only on this device', async () => {
+  const user = await driver('free','?plan=owner-driver',true,{empty:true});
+  user.window.save();
+  await user.window.signOut();
+  assert.ok(!user.events.includes('signed-out'));
+  assert.ok(!user.events.includes('write'));
+});
+
+test('signup and resend preserve fleet choice and never start a payment', async () => {
+  const storage = new Map();
+  const user = await driver(null, '?plan=fleet',true,{storage});
+  user.field('cloudEmail').value = 'driver@example.invalid';
+  user.field('cloudPassword').value = 'test-fixture';
+  await user.field('cloudSignUp').onclick();
+  user.field('cloudPassword').value = '';
+  await user.field('cloudResend').onclick();
+  assert.deepEqual(user.events,[['signup','https://example.test/'],['resend','signup','driver@example.invalid','https://example.test/']]);
+  assert.equal(storage.size,1);
+  assert.doesNotMatch([...storage.values()].join(''),/test-fixture|driver@/);
+  const confirmed = await driver('free','#type=signup',true,{storage});
+  assert.deepEqual(confirmed.screens,['home','fleet']);
+  assert.equal(storage.size,0);
+  for(const suffix of ['?plan=fleet','?fleet=return','?fleet=cancel']) {
+    const fleet = await driver('free',suffix);
+    assert.deepEqual(fleet.screens,['home','fleet']);
+    assert.deepEqual(fleet.calls,[]);
+  }
+  assert.match(html,/href="\.\/app\.html\?plan=fleet"/);
 });

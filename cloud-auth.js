@@ -1,12 +1,12 @@
 'use strict';
 (() => {
-  const URL = 'https://yxbuafwhfyxyrfvzbzpb.supabase.co';
+  const projectUrl = 'https://yxbuafwhfyxyrfvzbzpb.supabase.co';
   const KEY = 'sb_publishable_7Bf7EPeN_AsCz1ZQbPcc3w_WeHDUDgK';
   if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
   let backupAuthRequests = 0, backupAuthGeneration = 0, backupSessionKnown = false, backupAuthHasSession = false;
   // A file can finish reading after an account change; fail closed during auth.
   window.localBackupRestoreContext = () => backupSessionKnown && !backupAuthRequests && !backupAuthHasSession && !session && !recoveringPassword ? backupAuthGeneration : null;
-  const client = window.supabase.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const client = window.supabase.createClient(projectUrl, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   let session = null, workspace = null, timer = null, leaving = false, lifetimeFree = false, recoveringPassword = false;
   const login = document.getElementById('login');
   const app = document.getElementById('app');
@@ -15,21 +15,51 @@
   // Keep the password form visible until the user chooses a new password.
   const recoveryLink = /(?:[?#&])type=recovery(?:[&#]|$)/.test(location.href);
   if (recoveryLink) recoveringPassword = true;
-  // Only an explicit web plan link should change the first screen after sign-in.
-  let ownerPlanRequested = !window.TruckingCostrNative?.isNative &&
-    location.search === '?plan=owner-driver' && !location.hash;
+  // Remember only the plan choice across email verification. Never persist a callback or token.
+  const web = !window.TruckingCostrNative?.isNative;
+  const confirmation = web && !recoveryLink && /[?#&]type=signup(?:[&#]|$)/.test(location.href);
+  const choiceKey = 'tc-signup-plan';
+  let route = web && !location.hash && !recoveryLink ? location.search : '';
+  if (confirmation) {
+    try {
+      const choice = JSON.parse(localStorage.getItem(choiceKey));
+      if (choice?.until > Date.now() && ['?plan=fleet','?plan=owner-driver'].includes(choice.route)) route = choice.route;
+      localStorage.removeItem(choiceKey);
+    } catch {}
+    if (!route) route = '?plan=choose';
+  }
+  let ownerPlanRequested = route === '?plan=owner-driver';
+  let ownerReturn = route === '?billing=return' || route === '?billing=manage';
+  let fleetRequested = ['?plan=fleet','?fleet=return','?fleet=cancel'].includes(route);
+  function rememberPlan() {
+    if (!web) return;
+    try {
+      if (route === '?plan=fleet' || route === '?plan=owner-driver') {
+        localStorage.setItem(choiceKey,JSON.stringify({route,until:Date.now()+3600000}));
+      } else localStorage.removeItem(choiceKey);
+    } catch {}
+  }
   function message(text) { const el = document.getElementById('cloudAuthMessage'); if (el) el.textContent = text; }
   function status(text) { const el = document.getElementById('cloudStatus'); if (el) el.textContent = text; }
-  function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
+  function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudResend" class="btn secondary" style="width:100%;margin-top:8px">Resend verification email</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudResend').onclick = () => auth('resend'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
   async function auth(mode) {
     const email = document.getElementById('cloudEmail').value.trim();
     const password = document.getElementById('cloudPassword').value;
-    if (!email) return message('Enter your email address.');
-    if (mode !== 'reset' && password.length < 8) return message('Enter a password of at least 8 characters.');
+    if (backupAuthRequests) return;
+    if (!email || !document.getElementById('cloudEmail').checkValidity()) return message('Enter a valid email address.');
+    if (['signup','signin'].includes(mode) && password.length < 8) return message('Enter a password of at least 8 characters.');
     const redirectTo = window.TruckingCostrNative?.isNative ? 'truckingcostrau://auth/callback' : new window.URL('./', location.href).href;
     message(mode === 'signup' ? 'Creating account…' : mode === 'reset' ? 'Sending password reset link…' : 'Signing in…');
-    if (mode !== 'reset') { backupAuthRequests++; backupAuthGeneration++; }
+    backupAuthRequests++; backupAuthGeneration++;
     try {
+      if (mode === 'resend') {
+        message('Requesting a new verification link…');
+        rememberPlan();
+        const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+        if (error) throw error;
+        return message('If your account needs verification, check your inbox and spam folder for the new link.');
+      }
+      if (mode === 'signup') rememberPlan();
       if (mode === 'reset') {
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
@@ -42,9 +72,11 @@
       if (result.data.session) await loadWorkspace(result.data.session);
       else message('Account created. Check your email for the confirmation link, then sign in here.');
     } catch (e) {
-      message(e.message || 'Authentication failed.');
+      if (e.code === 'email_not_confirmed') message('Confirm your email before signing in. Check your spam folder or select Resend verification email.');
+      else if (e.status === 429) message('Too many requests. Wait a few minutes before trying again.');
+      else message(e.message || 'Authentication failed.');
     } finally {
-      if (mode !== 'reset') backupAuthRequests--;
+      backupAuthRequests--;
     }
   }
   function showPasswordRecovery() {
@@ -161,12 +193,14 @@
   }
   function markDirty(scope) {
     scope.revision++;
+    if (scope.localOnly) return setSyncState(scope, '● DEVICE ONLY');
     setSyncState(scope, '● SYNC PENDING');
     clearTimeout(timer);
     timer = setTimeout(() => { if (!leaving) void sync(scope); }, 900);
   }
   function sync(scope = workspace) {
     if (!scope || workspace !== scope || !scope.ready || scope.saved === scope.revision) return Promise.resolve(true);
+    if (scope.localOnly) return Promise.resolve(false);
     if (scope.inFlight) return scope.inFlight;
     const revision = scope.revision;
     scope.inFlight = Promise.resolve().then(async () => {
@@ -183,6 +217,13 @@
           : '● SYNC PENDING');
         return true;
       } catch (e) {
+        if (e?.code === '42501' && workspace === scope) {
+          // The database denies personal cloud writes for a free account.
+          scope.localOnly = true;
+          setSyncState(scope, '● DEVICE ONLY');
+          toast('Saved on this device. Check your plan in More for cloud sync.');
+          return false;
+        }
         setSyncState(scope, '● SYNC ISSUE');
         console.error('TruckingCostr cloud sync failed', e);
         return false;
@@ -211,7 +252,7 @@
       const isLocalDemo = !localOwner && ['demo@truckingcostr.au', 'Local operator'].includes(state.user?.email);
       const canImport = (localOwner === scope.user.id || isLocalDemo) && hasLocalData();
       if (hasCloud) state = normalise(data.workspace);
-      else if (!canImport || !confirm('This account has no cloud data yet. Upload the records currently saved on this device? Choose Cancel to start with an empty cloud workspace.')) state = emptyState();
+      else if (!canImport || (isLocalDemo && !confirm('This account has no cloud data yet. Keep the demo records in this account? Choose Cancel to start empty.'))) state = emptyState();
       state.user = { email: scope.user.email || '', id: scope.user.id };
       originalSave();
       const { data: grant, error: grantError } = await client.from('lifetime_access_grants').select('grant_type,reason,granted_at').eq('user_id', scope.user.id).maybeSingle();
@@ -219,11 +260,21 @@
       if (grantError) throw grantError;
       lifetimeFree = !!grant && grant.grant_type === 'lifetime_free';
       scope.ready = true;
-      if (!hasCloud) markDirty(scope);
+      // Avoid an empty upsert for a new free account, which would fail and trap sign-out.
+      if (!hasCloud && hasLocalData()) markDirty(scope);
       window.showApp();
       void checkColour(scope);
-      if (ownerPlanRequested && !recoveringPassword) {
-        ownerPlanRequested = false;
+      if (route === '?plan=choose' && !recoveringPassword) {
+        window.go('more');
+        route = '';
+      } else if (fleetRequested && !recoveringPassword) {
+        fleetRequested = false;
+        window.requestAnimationFrame(() => {
+          if (workspace === scope && scope.ready && !leaving && !recoveringPassword) void window.fleetPage();
+        });
+      } else if ((ownerPlanRequested || ownerReturn) && !recoveringPassword) {
+        const reconcile = ownerReturn;
+        ownerPlanRequested = ownerReturn = false;
         window.requestAnimationFrame(() => {
           if (workspace !== scope || !scope.ready || leaving || recoveringPassword) return;
           window.go('more');
@@ -233,10 +284,11 @@
           plan.focus({ preventScroll: true });
           plan.scrollIntoView({ block: 'center' });
           // Opening this link must never create a Checkout Session or start a payment.
-          void window.ownerBilling('status');
+          void window.ownerBilling(reconcile ? 'refresh' : 'status');
         });
       }
-      if (scope.saved === scope.revision) status(lifetimeFree ? '★ LIFETIME FREE ACCESS' : '● CLOUD SYNCED');
+      if (scope.saved === scope.revision) status(lifetimeFree ? '★ LIFETIME FREE ACCESS' : hasCloud ? '● CLOUD SYNCED' : '● SIGNED IN');
+      if (route === '?billing=cancel') toast('Checkout closed. Review your plan in More.');
     } catch (e) {
       if (workspace !== scope) return;
       invalidateWorkspace();
@@ -260,6 +312,10 @@
     try {
       const timeout = new Promise(resolve => { deadline = setTimeout(() => resolve(false), 8000); });
       while (scope && workspace === scope && scope.saved < scope.revision) {
+        if (scope.localOnly) {
+          if (!confirm('Your personal records have changes saved only on this device. Signing out clears them from this browser. Cancel to export a backup first. Sign out and clear the local changes?')) return;
+          break;
+        }
         if (!await Promise.race([sync(scope), timeout])) {
           setSyncState(scope, '● SYNC ISSUE');
           return toast('Your latest changes are not confirmed in the cloud. You are still signed in. Try again or export a backup.');
@@ -294,14 +350,28 @@
       if (workspace !== scope || !panel.isConnected) return;
       if (error || !data || data.error) throw Error('billing');
       if (action === 'checkout' || action === 'portal') {
-        const url = new URL(data.url);
+        const url = new window.URL(data.url);
         const expected = action === 'checkout' ? 'https://checkout.stripe.com' : 'https://billing.stripe.com';
-        if (url.origin !== expected) throw Error('redirect');
+        if (url.origin !== expected || url.username || url.password) throw Error('redirect');
         location.assign(url.href);
         return;
       }
-      panel.textContent = 'Account plan: ' + String(data.plan || 'unknown') + '. ' + (data.enabled ? 'Checkout available.' : 'Checkout temporarily unavailable.');
-      buttons.forEach(b => { if (b.dataset.ownerBilling === 'checkout') b.hidden = data.plan !== 'free' || !data.enabled; if (b.dataset.ownerBilling === 'portal') b.hidden = !data.manage; });
+      const covered = ['owner','lifetime','beta'].includes(data.plan);
+      if (data.plan === 'free') {
+        scope.localOnly = true;
+        setSyncState(scope, '● DEVICE ONLY');
+      } else if (covered) {
+        scope.localOnly = false;
+        if (scope.saved < scope.revision) void sync(scope);
+        else setSyncState(scope, lifetimeFree ? '★ LIFETIME FREE ACCESS' : '● CLOUD READY');
+      }
+      const pending = route === '?billing=return' && !covered;
+      panel.textContent = pending
+        ? 'Payment has not been confirmed. Check subscription status again before paying. If you were charged, contact support.'
+        : covered ? (data.plan === 'owner' ? 'Owner-Driver active. Cloud sync is included.' : 'Cloud access included. No subscription needed.')
+        : data.plan === 'free' ? (data.enabled ? 'Free plan. Subscribe to sync your personal records across devices.' : 'Checkout temporarily unavailable.')
+        : 'Check subscription status before purchasing.';
+      buttons.forEach(b => { if (b.dataset.ownerBilling === 'checkout') b.hidden = pending || data.plan !== 'free' || !data.enabled; if (b.dataset.ownerBilling === 'portal') b.hidden = !data.manage; });
     } catch (_) {
       if (workspace === scope && panel.isConnected) panel.textContent = 'Billing could not be completed. Refresh status or try again.';
     } finally {
@@ -344,12 +414,34 @@
   client.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT') { backupAuthGeneration++; backupAuthHasSession = false; invalidateWorkspace(); state = emptyState(); originalSave(); showLogin(); }
     if (event === 'PASSWORD_RECOVERY') { backupAuthGeneration++; recoveringPassword = true; showPasswordRecovery(); }
-    if (event === 'SIGNED_IN') { backupAuthGeneration++; backupAuthHasSession = true; if (recoveringPassword) showPasswordRecovery(); }
+    if (event === 'SIGNED_IN') {
+      backupAuthGeneration++;
+      backupAuthHasSession = true;
+      if (recoveringPassword) showPasswordRecovery();
+      else if (backupSessionKnown && !backupAuthRequests && !workspace && !login?.classList.contains('hidden')) {
+        // Verification may have finished in a different tab. Wait for the auth lock to clear.
+        setTimeout(async () => {
+          const { data, error } = await client.auth.getSession();
+          if (!error && data.session && !workspace && !leaving && !recoveringPassword && !login?.classList.contains('hidden')) {
+            await loadWorkspace(data.session);
+          }
+        }, 0);
+      }
+    }
   });
   if (recoveringPassword) showPasswordRecovery(); else showLogin();
+  if (!recoveringPassword && /[?#&]error_code=otp_expired(?:[&#]|$)/.test(location.href)) {
+    message('This email link expired. Request another verification link or password reset.');
+  }
   if ((colourOffer||colourReturn)&&!recoveringPassword) {
     const intro=login?.querySelector('h2 + p');
     if(intro)intro.textContent=colourOffer?'Sign in to review your custom colours. A$53.90 once including GST. Confirm payment on Stripe.':'Sign in with the account used at checkout to check your colour order.';
+  }
+  if (fleetRequested && !recoveringPassword) {
+    const heading = login?.querySelector('h2');
+    if (heading) heading.textContent = 'Fleet HQ';
+    const intro = login?.querySelector('h2 + p');
+    if (intro) intro.textContent = 'Sign in or create an account to register your fleet. Review A$15.40 per truck per month including GST before you pay.';
   }
   if (ownerPlanRequested && !recoveringPassword) {
     const heading = login?.querySelector('h2');

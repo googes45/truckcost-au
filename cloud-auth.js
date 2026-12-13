@@ -74,7 +74,85 @@
   function setSyncState(scope, label) {
     if (workspace === scope) status(label);
   }
+  // One-off custom colours belong to the authenticated account only.
+  const colourQuery = new URLSearchParams(location.search);
+  const colourMode = colourQuery.get('colour');
+  const validColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v);
+  const requested = ['base','accent'].map(k => '#' + colourQuery.get(k));
+  const colourOffer = colourMode === 'review' && requested.every(validColour);
+  const colourReturn = colourMode === 'return' || colourMode === 'cancel';
+  function clearColour(){
+    document.getElementById('account-colour')?.remove();
+    document.getElementById('colour-review')?.remove();
+  }
+  function useColour(base,accent){
+    if(!validColour(base)||!validColour(accent))return;
+    const contrast = hex => {
+      const c=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+      return c[0]*.2126+c[1]*.7152+c[2]*.0722>.179?'black':'white';
+    };
+    const style=document.createElement('style');
+    style.id='account-colour';
+    style.textContent='body{background:'+base+'} #app .top,#app .nav{background:'+base+';color:'+contrast(base)+'} #app .top .brand,#app .top .status,#app .top .brand span,#app .nav button{color:'+contrast(base)+'} #app .btn:not(.secondary):not(.danger),#app .nav button.active,#app .bar i{background:'+accent+';color:'+contrast(accent)+'} #app .card{border-top:3px solid '+accent+'} #app .top{border-bottom:3px solid '+accent+'}';
+    document.head.append(style);
+  }
+  async function checkColour(scope,action='status',colours=requested){
+    if(workspace!==scope||!scope.ready||window.TruckingCostrNative?.isNative||scope.colourBusy)return;
+    scope.colourBusy=true;
+    const show=text=>{
+      document.getElementById('colour-review')?.remove();
+      const box=document.createElement('section');
+      box.id='colour-review';box.className='card';box.setAttribute('role','status');
+      box.textContent=text;app.prepend(box);
+      return box;
+    };
+    const button=(box,label,fn)=>{
+      const el=document.createElement('button');el.type='button';el.className='btn secondary';
+      el.style.cssText='display:block;margin-top:10px;width:100%';
+      el.textContent=label;el.onclick=fn;box.append(el);
+    };
+    const dismiss=box=>button(box,'Close',()=>{box.remove();if(colourOffer||colourReturn)history.replaceState(null,'',location.pathname)});
+    if(action!=='status'||colourOffer||colourReturn)show('Checking your custom colour order…');
+    try{
+      const {data:auth}=await client.auth.getSession();
+      if(workspace!==scope||auth.session?.user.id!==scope.user.id)return;
+      const {data,error}=await client.functions.invoke('colour-checkout',{headers:{Authorization:'Bearer '+auth.session.access_token},body:action==='checkout'?{action,base:colours[0],accent:colours[1]}:{action}});
+      if(workspace!==scope)return;
+      if(error||!data)throw Error();
+      if(data.state==='checkout'&&action==='checkout'&&new window.URL(data.url).origin==='https://checkout.stripe.com'){
+        location.assign(data.url);return;
+      }
+      if(data.state==='paid'){
+        clearColour();useColour(data.base,data.accent);
+        if(colourReturn||colourOffer||action!=='status')dismiss(show('Custom colours active for this account. '+data.base+' / '+data.accent+'. No further payment is needed.'));
+        return;
+      }
+      if(data.state==='pending'||data.state==='none'||data.state==='expired'){
+        const pending=data.state==='pending';
+        if(!pending&&!colourOffer){
+          if(colourReturn||action!=='status')dismiss(show('No active colour order. Choose your colours on the homepage to start again.'));
+          return;
+        }
+        const pair=pending?[data.base,data.accent]:requested;
+        if(!pair.every(validColour))throw Error();
+        const box=show((pending?'Unpaid order. ':'')+'One custom scheme for '+scope.user.email+' only. Background '+pair[0]+' and accent '+pair[1]+'. A$53.90 once including GST. This does not include a subscription.');
+        const swatch=document.createElement('div');swatch.style.cssText='height:42px;margin-top:10px;border:1px solid white;border-radius:8px;background:linear-gradient(90deg,'+pair[0]+' 60%,'+pair[1]+' 60%)';box.append(swatch);
+        button(box,'Continue to Stripe · A$53.90',()=>checkColour(scope,'checkout',pair));
+        if(pending)button(box,'Cancel unpaid order',()=>checkColour(scope,'cancel'));
+        dismiss(box);return;
+      }
+      if(!['retry','processing'].includes(data.state))throw Error();
+      const box=show('Waiting for Stripe confirmation. Do not pay again.');
+      button(box,'Check payment',()=>checkColour(scope));dismiss(box);
+    }catch{
+      if(workspace===scope&&(colourOffer||colourReturn||action!=='status')){
+        const box=show('Unable to verify payment. If you paid, check again before starting another order.');
+        button(box,'Check again',()=>checkColour(scope));dismiss(box);
+      }
+    }finally{scope.colourBusy=false}
+  }
   function invalidateWorkspace() {
+    clearColour();
     clearTimeout(timer);
     timer = null;
     workspace = null;
@@ -143,6 +221,7 @@
       scope.ready = true;
       if (!hasCloud) markDirty(scope);
       window.showApp();
+      void checkColour(scope);
       if (ownerPlanRequested && !recoveringPassword) {
         ownerPlanRequested = false;
         window.requestAnimationFrame(() => {
@@ -268,6 +347,10 @@
     if (event === 'SIGNED_IN') { backupAuthGeneration++; backupAuthHasSession = true; if (recoveringPassword) showPasswordRecovery(); }
   });
   if (recoveringPassword) showPasswordRecovery(); else showLogin();
+  if ((colourOffer||colourReturn)&&!recoveringPassword) {
+    const intro=login?.querySelector('h2 + p');
+    if(intro)intro.textContent=colourOffer?'Sign in to review your custom colours. A$53.90 once including GST. Confirm payment on Stripe.':'Sign in with the account used at checkout to check your colour order.';
+  }
   if (ownerPlanRequested && !recoveringPassword) {
     const heading = login?.querySelector('h2');
     if (heading) heading.textContent = 'Owner-Driver subscription';

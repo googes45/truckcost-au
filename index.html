@@ -152,8 +152,8 @@ document.documentElement.dataset.scheme=scheme;
 <div class="swatches"><label>Background <input type="color" id="custom-base" value="#021128"></label><label>Accent <input type="color" id="custom-accent" value="#2486ee"></label></div>
 <div id="sample" aria-live="polite"><b>TruckingCostr AU</b><span>Sample button</span></div>
 <small id="codes"></small>
-<a id="send-colours" class="button alt" href="mailto:jeemswelding2@gmail.com">Email my colour request</a>
-<small>Opens your email app. No payment is taken. We’ll confirm your request and arrange payment by email.</small>
+<a id="send-colours" class="button alt" href="./app.html?colour=review&amp;base=021128&amp;accent=2486ee">Review colours and pay · A$53.90</a>
+<small>Sign in and confirm payment on Stripe. Your colours apply automatically to your web app account after payment. One scheme per account. Subscription sold separately.</small>
 </details>
 <script>
 const baseInput=document.getElementById("custom-base");
@@ -171,7 +171,7 @@ function previewColours(){
  sample.lastElementChild.style.color=readable(accent);
  const choices="Background "+base.toUpperCase()+" / Accent "+accent.toUpperCase();
  document.getElementById("codes").textContent=choices;
- document.getElementById("send-colours").href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20custom%20colour%20request&body="+encodeURIComponent("Please confirm my custom colour scheme request at A$53.90 including GST (one-off).\r\n"+choices+"\r\nName or business: \r\nContact details: ");
+ document.getElementById("send-colours").href="./app.html?colour=review&base="+base.slice(1)+"&accent="+accent.slice(1);
 }
 [baseInput,accentInput].forEach(input=>input.addEventListener("input",previewColours));
 previewColours();

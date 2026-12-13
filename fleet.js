@@ -58,12 +58,42 @@
    }
   }catch{box.hidden=false;box.textContent='Invitations unavailable. Check that your account email is verified.'}
  }
+async function billingPanel(fleet,trucks){
+ const box=document.getElementById('fleetBilling');
+ if(!box)return;
+ const call=async action=>{
+   const {data,error}=await client.functions.invoke('fleet-billing',{body:{action,fleet,trucks}});
+   if(error||!data)throw Error();
+   return data;
+ };
+ try{
+   const state=await call('status');
+   if(state.state!=='inactive'){
+     box.textContent='Subscription: '+state.state+' · '+state.trucks+' trucks. '+(state.trucks!==trucks?'Contact support to change your truck count. ':'')+'For changes or cancellation email jeemswelding2@gmail.com.';
+     return;
+   }
+   if(!trucks||trucks>100){box.textContent=trucks?'Contact us for a custom quote.':'Add a truck to subscribe.';return}
+   box.textContent='Monthly subscription for '+trucks+' truck(s). Renews until cancelled. Fleet changes require a billing update. ';
+   const button=document.createElement('button');
+   button.className='btn primary';
+   button.textContent='Review A$'+(15.4*trucks).toFixed(2)+'/month incl. GST on Stripe';
+   button.onclick=async()=>{
+     button.disabled=true;
+     try{
+       const {url}=await call('checkout');
+       if(new URL(url).origin!=='https://checkout.stripe.com')throw Error();
+       location.assign(url);
+     }catch{box.textContent='Checkout unavailable. Reopen your fleet to check billing or request a quote.'}
+   };
+   box.append(button);
+ }catch{box.textContent='Billing status unavailable. Request a quote below.'}
+}
  function estimate(count){
   const total=count>100?'Custom quote required':count?'A$'+(count*14).toFixed(2)+' + GST (A$'+(count*15.4).toFixed(2)+' incl. GST) per month':'Register a truck to see your estimate.';
-  return '<div class="card"><b>Fleet estimate · '+count+' trucks</b><p>'+total+'</p><p class="small muted">No automatic charges. Devices quoted separately.</p><a class="btn secondary" href="mailto:jeemswelding2@gmail.com?subject=Fleet%20quote&body=Please%20quote%20for%20'+count+'%20trucks.">Request a quote</a></div>';
+  return '<div class="card"><b>Fleet estimate · '+count+' trucks</b><p>'+total+'</p><p class="small muted">Devices and connectivity quoted separately.</p><div id="fleetBilling" aria-live="polite">Checking subscription…</div><a class="btn secondary" href="mailto:jeemswelding2@gmail.com?subject=Fleet%20quote&body=Please%20quote%20for%20'+count+'%20trucks.">Request a quote</a></div>';
  }
  window.fleetPage=async()=>{
-  go('more');const c=el();c.innerHTML='<div class="hero"><div class="eyebrow">Fleet accounts · beta</div><h1>Fleet HQ</h1><p class="muted">Owners can manage trucks and jobs. Existing members can view them. Personal jobs stay private. Verified accounts can join by invitation. Fleet billing is by enquiry.</p></div><div id="fleetMessage" class="small muted">Loading fleets…</div><div id="fleetBody"></div><div class="actions"><button class="btn secondary" onclick="go(\'more\')">Back to More</button></div>';
+  go('more');const c=el();c.innerHTML='<div class="hero"><div class="eyebrow">Fleet accounts · beta</div><h1>Fleet HQ</h1><p class="muted">Owners can manage trucks and jobs. Existing members can view them. Personal jobs stay private. Verified accounts can join by invitation. Fleet owners can review subscription options under View trucks and jobs.</p></div><div id="fleetMessage" class="small muted">Loading fleets…</div><div id="fleetBody"></div><div class="actions"><button class="btn secondary" onclick="go(\'more\')">Back to More</button></div>';
   try{const u=await user();current=u.id;const {data,error}=await client.from('fleets').select('id,name,owner_id').order('created_at',{ascending:false});if(error)throw error;
   const owned=data.filter(f=>f.owner_id===u.id);
   document.getElementById('fleetBody').innerHTML='<div id="fleetAccess" class="card" hidden></div><div class="card"><b>Create your fleet</b><p class="small muted">Use your registered company or trading name. Fleet names are not verified.</p><div class="field"><label>Fleet name</label><input id="newFleetName" maxlength="120" placeholder="Your transport business"></div><button class="btn" onclick="fleetCreate()">＋ Create fleet</button></div>'+(data.length?data.map(f=>'<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">'+(f.owner_id===u.id?'Owner':'Member')+'</p><button class="btn secondary" onclick="fleetOpen(\''+f.id+'\')">View trucks and jobs</button></div>').join(''):'<p class="muted">No fleet accounts yet.</p>')+'<p class="small muted">Beta: this register does not change your existing personal jobs or automatically include trucks from My Trucks.</p>';
@@ -75,7 +105,7 @@
  window.fleetOpen=async id=>{try{const u=await user();const {data:f,error:fe}=await client.from('fleets').select('id,name,owner_id').eq('id',id).single();if(fe)throw fe;const {data:v,error:ve}=await client.from('fleet_vehicles').select('id,registration,label').eq('fleet_id',id).order('created_at',{ascending:false});if(ve)throw ve;
  const canEdit=f.owner_id===u.id;const {data:jobs,error:je}=await client.from('fleet_jobs').select('id,title,status,notes').eq('fleet_id',id).order('created_at',{ascending:false});if(je)throw je;
  document.getElementById('fleetBody').innerHTML='<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">Fleet truck register</p>'+(canEdit?'<div class="field"><label>Registration</label><input id="fleetRego" maxlength="30" placeholder="Truck rego"></div><div class="field"><label>Truck description</label><input id="fleetLabel" maxlength="120" placeholder="Optional description"></div><button class="btn" onclick="fleetAddVehicle(\''+id+'\')">＋ Register truck</button>':'')+'</div>'+(canEdit?estimate(v.length)+'<div id="fleetAccess" class="card"></div>':'')+(v.length?v.map(x=>'<div class="card"><b>'+escape(x.registration)+'</b><p class="small muted">'+escape(x.label)+'</p></div>').join(''):'<p class="muted">No trucks registered to this fleet yet.</p>')+'<div class="section-title">Fleet jobs · beta</div>'+(canEdit?'<div class="card"><div class="field"><label>Job title</label><input id="fleetJobTitle" maxlength="160" placeholder="e.g. Brisbane to Toowoomba"></div><div class="field"><label>Notes</label><input id="fleetJobNotes" maxlength="1000" placeholder="Optional job notes"></div><button class="btn" onclick="fleetAddJob(\''+id+'\')">＋ Add fleet job</button></div>':'')+(jobs.length?jobs.map(j=>'<div class="card"><b>'+escape(j.title)+'</b><p class="small muted">'+escape(statusNames[j.status] || j.status)+(j.notes?' · '+escape(j.notes):'')+'</p>'+jobControl(j,canEdit)+'</div>').join(''):'<p class="muted">No shared fleet jobs yet.</p>')+'<button class="btn secondary" onclick="fleetPage()">All fleets</button>';
- if(canEdit)accessPanel(id);
+ if(canEdit){accessPanel(id);billingPanel(id,v.length)}
  if(canEdit) document.querySelectorAll('#fleetBody [data-job-status]').forEach(select=>{
   select.onchange=async()=>{
    const old=select.dataset.previous, next=select.value;

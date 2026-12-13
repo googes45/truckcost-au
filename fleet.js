@@ -68,8 +68,23 @@ async function billingPanel(fleet,trucks){
  };
  try{
    const state=await call('status');
+   if(!box.isConnected)return;
    if(state.state!=='inactive'){
-     box.textContent='Subscription: '+state.state+' · '+state.trucks+' trucks. '+(state.trucks!==trucks?'Contact support to change your truck count. ':'')+'For changes or cancellation email jeemswelding2@gmail.com.';
+     const atLimit=state.state==='active' && trucks>=state.trucks;
+     const requested=atLimit?Math.max(trucks,state.trucks+1):trucks;
+     box.textContent='Subscription: '+state.state+' · '+state.trucks+' covered. '+trucks+' registered. ';
+     if(atLimit){
+       const add=document.getElementById('fleetBody').querySelector('button[onclick^="fleetAddVehicle"]');
+       if(box.isConnected && add){add.disabled=true;add.textContent='Paid truck limit reached'}
+       box.append('Arrange extra coverage before registering another truck. ');
+     }
+     const link=document.createElement('a');
+     link.className='btn secondary';
+     link.textContent=atLimit?(requested>100?'Request a custom quote':'Request more trucks'):'Contact billing support';
+     const subject=atLimit?'Fleet coverage increase':'Fleet billing enquiry';
+     const body='Fleet reference: '+fleet+'\\nRegistered trucks: '+trucks+'\\nCurrent plan: '+state.trucks+' trucks.\\n'+(atLimit?'Please quote for '+requested+' trucks in total.':'Please help with my subscription.');
+     link.href='mailto:jeemswelding2@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+     box.append(link,' Changes and cancellations are handled by email.');
      return;
    }
    if(!trucks||trucks>100){box.textContent=trucks?'Contact us for a custom quote.':'Add a truck to subscribe.';return}
@@ -108,17 +123,10 @@ async function billingPanel(fleet,trucks){
  const allowed=plan==='owner'||plan==='covered';
  const canEdit=f.owner_id===u.id;const {data:jobs,error:je}=await client.from('fleet_jobs').select('id,title,status,notes').eq('fleet_id',id).order('created_at',{ascending:false});if(je)throw je;
  document.getElementById('fleetBody').innerHTML='<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">Fleet truck register</p>'+(canEdit?'<div class="field"><label>Registration</label><input id="fleetRego" maxlength="30" placeholder="Truck rego"></div><div class="field"><label>Truck description</label><input id="fleetLabel" maxlength="120" placeholder="Optional description"></div><button class="btn" onclick="fleetAddVehicle(\''+id+'\')">＋ Register truck</button>':'')+'</div>'+(canEdit?estimate(v.length)+'<div id="fleetAccess" class="card"></div>':'')+(v.length?v.map(x=>'<div class="card"><b>'+escape(x.registration)+'</b><p class="small muted">'+escape(x.label)+'</p></div>').join(''):'<p class="muted">No trucks registered to this fleet yet.</p>')+(allowed?'<div class="section-title">Fleet jobs · beta</div>'+(canEdit?'<div class="card"><div class="field"><label>Job title</label><input id="fleetJobTitle" maxlength="160" placeholder="e.g. Brisbane to Toowoomba"></div><div class="field"><label>Notes</label><input id="fleetJobNotes" maxlength="1000" placeholder="Optional job notes"></div><button class="btn" onclick="fleetAddJob(\''+id+'\')">＋ Add fleet job</button></div>':'')+(jobs.length?jobs.map(j=>'<div class="card"><b>'+escape(j.title)+'</b><p class="small muted">'+escape(statusNames[j.status] || j.status)+(j.notes?' · '+escape(j.notes):'')+'</p>'+jobControl(j,canEdit)+'</div>').join(''):'<p class="muted">No shared fleet jobs yet.</p>'):'<p class="card">'+(canEdit?'Jobs and team access require a current subscription covering all registered trucks.':'Contact the fleet owner to restore access to trucks and jobs.')+'</p>')+'<button class="btn secondary" onclick="fleetPage()">All fleets</button>';
- const panel=document.getElementById('fleetBody');
  if(canEdit){
    accessPanel(id,allowed);
    if(plan==='owner')document.getElementById('fleetBilling').textContent='Unrestricted owner access. No subscription required.';
    else billingPanel(id,v.length);
-   if(plan==='covered'){
-     const add=panel.querySelector('button[onclick^="fleetAddVehicle"]');
-     if(add)add.addEventListener('click',event=>{
-       if(!confirm('Adding a truck beyond your paid count will pause jobs and team access until billing is updated. Continue?'))event.stopImmediatePropagation();
-     },true);
-   }
  }
  if(canEdit) document.querySelectorAll('#fleetBody [data-job-status]').forEach(select=>{
   select.onchange=async()=>{
@@ -141,7 +149,7 @@ async function billingPanel(fleet,trucks){
  });
  msg(v.length+' fleet truck(s) registered.');
  }catch(e){msg(e.message)}};
- window.fleetAddVehicle=async id=>{try{const registration=document.getElementById('fleetRego')?.value.trim().toUpperCase();const label=document.getElementById('fleetLabel')?.value.trim()||'';if(!registration)throw Error('Enter the truck registration.');const {error}=await client.from('fleet_vehicles').insert({fleet_id:id,registration,label});if(error)throw error;await fleetOpen(id)}catch(e){msg(e.message)}};
+ window.fleetAddVehicle=async id=>{try{const registration=document.getElementById('fleetRego')?.value.trim().toUpperCase();const label=document.getElementById('fleetLabel')?.value.trim()||'';if(!registration)throw Error('Enter the truck registration.');const {error}=await client.from('fleet_vehicles').insert({fleet_id:id,registration,label});if(error?.message==='fleet_truck_limit')throw Error('Paid truck limit reached. Request more coverage before adding this truck.');if(error)throw error;await fleetOpen(id)}catch(e){msg(e.message)}};
  window.fleetAddJob=async id=>{try{const u=await user();const title=document.getElementById('fleetJobTitle')?.value.trim();const notes=document.getElementById('fleetJobNotes')?.value.trim()||'';if(!title)throw Error('Enter a fleet job title.');const {error}=await client.from('fleet_jobs').insert({fleet_id:id,created_by:u.id,title,notes});if(error)throw error;await fleetOpen(id)}catch(e){msg(e.message)}};
 
 })();

@@ -40,8 +40,16 @@
     } catch {}
   }
   function message(text) { const el = document.getElementById('cloudAuthMessage'); if (el) el.textContent = text; }
+  function showEmailHelp() {
+    const link = document.getElementById('cloudEmailHelp');
+    if (!link) return;
+    const plan = route === '?plan=fleet' ? 'Fleet HQ' : route === '?plan=owner-driver' ? 'Owner-Driver' : 'account';
+    // Customer-initiated only. Do not put form fields or verification links in the email.
+    link.href = 'mailto:jeemswelding2@gmail.com?subject=' + encodeURIComponent('TruckingCostr AU ' + plan + ' email help');
+    link.hidden = false;
+  }
   function status(text) { const el = document.getElementById('cloudStatus'); if (el) el.textContent = text; }
-  function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudResend" class="btn secondary" style="width:100%;margin-top:8px">Resend verification email</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudResend').onclick = () => auth('resend'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
+  function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudResend" class="btn secondary" style="width:100%;margin-top:8px">Resend verification email</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><a class="small" hidden id="cloudEmailHelp" style="color:inherit;text-decoration:underline">No email? Contact TruckingCostr AU for help</a><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudResend').onclick = () => auth('resend'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
   async function auth(mode) {
     const email = document.getElementById('cloudEmail').value.trim();
     const password = document.getElementById('cloudPassword').value;
@@ -50,6 +58,7 @@
     if (['signup','signin'].includes(mode) && password.length < 8) return message('Enter a password of at least 8 characters.');
     const redirectTo = window.TruckingCostrNative?.isNative ? 'truckingcostrau://auth/callback' : new window.URL('./', location.href).href;
     message(mode === 'signup' ? 'Creating account…' : mode === 'reset' ? 'Sending password reset link…' : 'Signing in…');
+    if (mode !== 'signin') showEmailHelp();
     backupAuthRequests++; backupAuthGeneration++;
     try {
       if (mode === 'resend') {
@@ -72,7 +81,9 @@
       if (result.data.session) await loadWorkspace(result.data.session);
       else message('Account created. Check your email for the confirmation link, then sign in here.');
     } catch (e) {
-      if (e.code === 'email_not_confirmed') message('Confirm your email before signing in. Check your spam folder or select Resend verification email.');
+      if (e.code === 'email_not_confirmed' || e.status === 429 || e.status >= 500) showEmailHelp();
+      if (mode !== 'signin' && e.status >= 500) message('Email delivery failed. Try again later or contact us below. Never email your password or a sign-in link.');
+      else if (e.code === 'email_not_confirmed') message('Confirm your email before signing in. Check your spam folder or select Resend verification email.');
       else if (e.status === 429) message('Too many requests. Wait a few minutes before trying again.');
       else message(e.message || 'Authentication failed.');
     } finally {
@@ -431,6 +442,7 @@
   });
   if (recoveringPassword) showPasswordRecovery(); else showLogin();
   if (!recoveringPassword && /[?#&]error_code=otp_expired(?:[&#]|$)/.test(location.href)) {
+    showEmailHelp();
     message('This email link expired. Request another verification link or password reset.');
   }
   if ((colourOffer||colourReturn)&&!recoveringPassword) {

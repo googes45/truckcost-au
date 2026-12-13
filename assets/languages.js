@@ -2,6 +2,9 @@
 (() => {
 'use strict';
 const messages = {
+ "Ask about the Owner-Driver plan": ["मालिक-चालक प्लान के बारे में पूछें","ਮਾਲਕ-ਡਰਾਈਵਰ ਪਲਾਨ ਬਾਰੇ ਪੁੱਛੋ"],
+ "No email? Contact TruckingCostr AU for help": ["ईमेल नहीं मिला? मदद के लिए TruckingCostr AU से संपर्क करें","ਈਮੇਲ ਨਹੀਂ ਮਿਲੀ? ਮਦਦ ਲਈ TruckingCostr AU ਨਾਲ ਸੰਪਰਕ ਕਰੋ"],
+ "Email delivery failed. Try again later or contact us below. Never email your password or a sign-in link.": ["ईमेल नहीं भेजा जा सका। बाद में कोशिश करें या नीचे संपर्क करें। पासवर्ड या साइन-इन लिंक ईमेल में न भेजें।","ਈਮੇਲ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਬਾਅਦ ਵਿੱਚ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਜਾਂ ਹੇਠਾਂ ਸੰਪਰਕ ਕਰੋ। ਪਾਸਵਰਡ ਜਾਂ ਸਾਈਨ-ਇਨ ਲਿੰਕ ਈਮੇਲ ਰਾਹੀਂ ਨਾ ਭੇਜੋ।"],
  "View plans and pricing": ["प्लान और कीमतें देखें","ਪਲਾਨ ਅਤੇ ਕੀਮਤਾਂ ਵੇਖੋ"],
  "Request a fleet quote": ["फ़्लीट का कोटेशन माँगें","ਫਲੀਟ ਲਈ ਕੀਮਤ ਪੁੱਛੋ"],
  "Create or open a fleet, register your trucks and review the monthly total before you pay. Device bundles are quoted separately under a minimum-term agreement.": ["फ़्लीट बनाएँ या खोलें, ट्रक दर्ज करें और भुगतान से पहले मासिक कुल देखें। डिवाइस पैकेज का कोटेशन न्यूनतम अवधि के अनुबंध के तहत अलग से मिलता है।","ਫਲੀਟ ਬਣਾਓ ਜਾਂ ਖੋਲ੍ਹੋ, ਟਰੱਕ ਦਰਜ ਕਰੋ ਅਤੇ ਭੁਗਤਾਨ ਤੋਂ ਪਹਿਲਾਂ ਮਹੀਨਾਵਾਰ ਕੁੱਲ ਵੇਖੋ। ਡਿਵਾਈਸ ਪੈਕੇਜ ਦੀ ਕੀਮਤ ਘੱਟੋ-ਘੱਟ ਮਿਆਦ ਦੇ ਇਕਰਾਰਨਾਮੇ ਤਹਿਤ ਵੱਖਰੀ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।"],

@@ -72,7 +72,7 @@ async function driver(plan, suffix, enabled = true, options = {}) {
     auth: {
       onAuthStateChange() {}, getSession: async () => ({ data: { session } }),
       signOut: async () => { events.push('signed-out'); return {}; },
-      signUp: async info => { events.push(['signup',info.options.emailRedirectTo]); return { data: {} }; },
+      signUp: async info => { events.push(['signup',info.options.emailRedirectTo]); return { data: {}, error: options.signUpError }; },
       resend: async info => { events.push(['resend',info.type,info.email,info.options.emailRedirectTo]); return {}; }
     },
     from: table => ({ upsert: async () => { events.push('write'); return {}; }, select: () => ({ eq: () => ({ maybeSingle: async () => ({
@@ -188,4 +188,20 @@ test('signup and resend preserve fleet choice and never start a payment', async 
     assert.deepEqual(fleet.calls,[]);
   }
   assert.match(html,/href="\.\/app\.html\?plan=fleet"/);
+});
+
+test('failed email offers a manual enquiry with no credentials or automatic payment', async () => {
+  assert.match(html,/mailto:jeemswelding2@gmail\.com\?subject=TruckingCostr%20AU%20Owner-Driver%20enquiry/);
+  for (const [route,plan] of [['fleet','Fleet HQ'],['owner-driver','Owner-Driver']]) {
+    const user = await driver(null,'?plan='+route,true,{signUpError:{status:500,message:'SMTP failure'}});
+    user.field('cloudEmail').value='driver@example.invalid';
+    user.field('cloudPassword').value='private-fixture';
+    await user.field('cloudSignUp').onclick();
+    assert.match(user.field('cloudAuthMessage').textContent,/Email delivery failed/);
+    const help = user.field('cloudEmailHelp');
+    assert.equal(help.hidden,false);
+    assert.equal(decodeURIComponent(help.href),'mailto:jeemswelding2@gmail.com?subject=TruckingCostr AU '+plan+' email help');
+    assert.deepEqual(user.redirects,[]);
+    assert.deepEqual(user.calls,[]);
+  }
 });

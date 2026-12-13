@@ -127,7 +127,16 @@ document.documentElement.dataset.scheme=scheme;
 </script>
 <link rel="stylesheet" href="assets/road-colours.css">
 <style>
-.custom-colour{margin-top:12px}
+.custom-colour{margin-top:12px;font-size:15px}
+.custom-colour summary{cursor:pointer;border:1px solid var(--blue);border-radius:8px;padding:9px 14px;width:fit-content;font-weight:700}
+.custom-colour[open]{padding:12px;border:1px solid var(--line);background:var(--panel);border-radius:10px}
+.swatches,#sample{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.swatches label{display:flex;align-items:center;gap:8px}
+.swatches input{width:50px;height:42px;cursor:pointer}
+#sample{padding:14px;margin:12px 0 4px;border-radius:8px;border:1px solid var(--line)}
+#sample span{padding:7px 12px;border-radius:6px;font-weight:bold;outline:1px solid}
+#codes{margin-bottom:12px}
+@media(max-width:400px){.scheme{flex-direction:column;align-items:flex-start}}
 .custom-colour a.button.alt{font-size:15px;padding:9px 14px;text-align:center}
 .custom-colour small{display:block;color:var(--muted);margin-top:6px;font-size:14px}
 </style>
@@ -137,8 +146,35 @@ document.documentElement.dataset.scheme=scheme;
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
 <main id="main-content">
 <section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#features">Explore features</a></div><label class="scheme">Colour scheme<select id="road-colour"><option value="blue">Dark Blue &amp; Silver</option><option value="gold">Black, Gold &amp; Chrome</option><option value="red">Black, Red &amp; White</option></select></label>
-<div class="custom-colour"><a class="button alt" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20custom%20colour%20scheme&amp;body=Please%20send%20me%20a%20quote%20for%20a%20custom%20colour%20scheme.%0D%0A%0D%0ABusiness%20name%3A%20%0D%0APreferred%20colours%20or%20hex%20codes%3A%20%0D%0AContact%20details%3A%20">Request custom colour scheme</a><small>Additional fee applies. Price confirmed before work starts.</small></div>
+<details class="custom-colour">
+<summary>Request custom colour scheme</summary>
+<p><strong>A$53.90 once including GST</strong> (A$49 + GST) for one custom two-colour scheme. All three standard schemes are free.</p>
+<div class="swatches"><label>Background <input type="color" id="custom-base" value="#021128"></label><label>Accent <input type="color" id="custom-accent" value="#2486ee"></label></div>
+<div id="sample" aria-live="polite"><b>TruckingCostr AU</b><span>Sample button</span></div>
+<small id="codes"></small>
+<a id="send-colours" class="button alt" href="mailto:jeemswelding2@gmail.com">Email my colour request</a>
+<small>Opens your email app. No payment is taken. We’ll confirm your request and arrange payment by email.</small>
+</details>
 <script>
+const baseInput=document.getElementById("custom-base");
+const accentInput=document.getElementById("custom-accent");
+const sample=document.getElementById("sample");
+function readable(hex){
+ const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?"black":"white";
+}
+function previewColours(){
+ const base=baseInput.value, accent=accentInput.value;
+ sample.style.backgroundColor=base;
+ sample.style.color=readable(base);
+ sample.lastElementChild.style.backgroundColor=accent;
+ sample.lastElementChild.style.color=readable(accent);
+ const choices="Background "+base.toUpperCase()+" / Accent "+accent.toUpperCase();
+ document.getElementById("codes").textContent=choices;
+ document.getElementById("send-colours").href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20custom%20colour%20request&body="+encodeURIComponent("Please confirm my custom colour scheme request at A$53.90 including GST (one-off).\r\n"+choices+"\r\nName or business: \r\nContact details: ");
+}
+[baseInput,accentInput].forEach(input=>input.addEventListener("input",previewColours));
+previewColours();
 const colourPicker=document.getElementById("road-colour");
 colourPicker.value=scheme;
 colourPicker.addEventListener("change",()=>{

@@ -1324,6 +1324,17 @@ function update(){
  scan(document.body);
 }
 picker.addEventListener('change',()=>{try{localStorage.setItem(key,picker.value)}catch{}update()});
+function syncPreference(){
+ try{
+  const saved=localStorage.getItem(key);
+  if(languages.includes(saved)){
+   picker.value=saved;
+   if(locale!==languages.indexOf(saved)-1)update();
+  }
+ }catch{}
+}
+window.addEventListener('pageshow',()=>setTimeout(syncPreference,0));
+window.addEventListener('storage',event=>{if(event.key===key)syncPreference()});
 update();
 new MutationObserver(records=>{
  if(locale<0)return;

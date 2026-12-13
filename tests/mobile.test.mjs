@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { deviceMode, callbackSuffix, connectLocation, createExports } from '../scripts/native-services.js';
+
+const next=()=>new Promise(resolve=>setImmediate(resolve));
+test('only explicit local or demo routes open device workspaces',()=>{
+  const mode=s=>deviceMode(new URL('https://localhost/'+s));
+  assert.equal(mode('?device=local'),'local');
+  assert.equal(mode('?device=demo'),'demo');
+  for(const route of ['', '?device=user','?device=local#type=recovery','?device=local&plan=fleet','?code=sample']) assert.equal(mode(route),'');
+});
+test('native callbacks only carry auth fields on the registered host and path',()=>{
+  const valid='truckingcostrau://auth/callback';
+  for(const raw of ['invalid','https://auth/callback?code=x','truckingcostrau://other/callback?code=x',
+    'truckingcostrau://auth:4/callback?code=x','truckingcostrau://auth/callback2?code=x',
+    valid+'?plan=fleet',valid+'#access_token=example',valid+'?device=local']) assert.equal(callbackSuffix(raw),'');
+  assert.equal(callbackSuffix(valid+'?code=sample&device=local'),'?'+'code=sample');
+  const hash='#access_token=fixture&refresh_token=sample&type=recovery';
+  assert.equal(callbackSuffix(valid+'?plan=fleet'+hash),hash);
+  assert.equal(callbackSuffix(valid+'#error_code=otp_expired'),'#error_code=otp_expired');
+});
+test('a late watch ID and callbacks cannot revive a paused trip',async()=>{
+  const released=[],updates=[];
+  let deliver,finish;
+  const provider=connectLocation({
+    watchPosition:(_,callback)=>new Promise(resolve=>{deliver=callback;finish=resolve}),
+    clearWatch:async ({id})=>released.push(id)
+  });
+  provider.watchPosition(p=>updates.push(p),e=>updates.push(e));
+  await next();provider.clearAll();deliver({coords:{}});deliver(null,{code:1});finish('watch1');
+  await next();assert.deepEqual(released,['watch1']);assert.deepEqual(updates,[]);
+});
+test('watch failure clears native resources once and suppresses duplicate fixes',async()=>{
+  let callback;const cleared=[],failures=[];
+  const provider=connectLocation({watchPosition:async(_,fn)=>{callback=fn;return '42'},
+    clearWatch:async({id})=>cleared.push(id)});
+  const id=provider.watchPosition(()=>assert.fail('unexpected point'),e=>failures.push(e.code));
+  await next();callback(null,{code:1});callback({coords:{}});provider.clearWatch(id);
+  assert.deepEqual(cleared,['42']);assert.deepEqual(failures,[1]);
+});
+test('exports use app cache and share only selected files, rejecting invalid paths',async()=>{
+  const writes=[],shared=[],removed=[];
+  const helper=createExports({files:{writeFile:async f=>{writes.push(f);return {uri:'file:///cache/'+f.path}},
+    deleteFile:async f=>removed.push(f.path),
+    readdir:async()=>({files:[{name:'1-truckingcostr-old.json'},{name:'other.txt'},{name:'99999999-truckingcostr-new.csv'}]})},
+    share:{share:async f=>shared.push(f)},cache:'CACHE',utf8:'utf8',now:()=>100000000});
+  await assert.rejects(helper.send('../other','data'));
+  await helper.send('truckingcostr-test.csv','CSV');
+  await helper.prune();
+  assert.equal(writes[0].directory,'CACHE');assert.equal(writes[0].data,'CSV');
+  assert.deepEqual(shared[0].files,['file:///cache/truckingcostr-exports/100000000-truckingcostr-test.csv']);
+  assert.deepEqual(removed,['truckingcostr-exports/1-truckingcostr-old.json']);
+});
+test('cancelled share discards the temporary copy and can be retried',async()=>{
+  let removed=0;
+  const helper=createExports({files:{writeFile:async()=>({uri:'file:///sample'}),deleteFile:async()=>removed++},
+    share:{share:async()=>{throw Error('cancelled')}}});
+  for(let i=0;i<2;i++) await assert.rejects(helper.send('truckingcostr-au-backup.json','{}'));
+  assert.equal(removed,2);
+});
+function recorder() {
+  const html=readFileSync(new URL('../app.html',import.meta.url),'utf8');
+  const watches=[],cleared=[];
+  const state={vehicles:[{id:4}],activeTrip:null,trips:[]};
+  const env={state,installed:{isNative:true},window:{isSecureContext:false},document:{getElementById:()=>null},
+    save(){},renderTripRecorder(){},toast(){},veh:()=>null,num:Number,id:()=>123,
+    gpsWatchId:null,gpsLastPoint:null,gpsStatus:'Stopped',
+    navigator:{geolocation:{watchPosition:(ok,err)=>watches.push({ok,err})-1,clearWatch:id=>cleared.push(id)}}};
+  vm.runInNewContext(html.slice(html.indexOf('function haversineKm'),html.indexOf('function renderTripRecorder()')),env);
+  return {env,watches,cleared,state};
+}
+test('GPS ignores fixes after pause, gaps between segments and inaccurate points',()=>{
+  const {env,state,watches,cleared}=recorder();let clock=100000;
+  function fix(lon,accuracy=10){return {coords:{latitude:0,longitude:lon,accuracy,speed:10},timestamp:clock+=1000}}
+  env.startTrip();watches[0].ok(fix(0));watches[0].ok(fix(.001));
+  const initial=state.activeTrip.distanceKm;assert.ok(initial>.11&&initial<.12);
+  env.pauseTrip();watches[0].ok(fix(.004));env.resumeTrip();
+  watches[1].ok(fix(.007,100));watches[1].ok(fix(.009));
+  assert.equal(state.activeTrip.distanceKm,initial);
+  watches[1].ok(fix(.010));env.stopTrip();
+  assert.ok(Math.abs(state.trips[0].distanceKm-initial*2)<0.0001);
+  assert.equal(state.trips[0].points.length,4);assert.deepEqual(cleared,[0,1]);
+});
+test('denied GPS permission pauses instead of showing a false recording state',()=>{
+  const {env,state,watches}=recorder();
+  env.startTrip();watches[0].err({code:'OS-PLUG-GLOC-0003'});
+  assert.equal(state.activeTrip.status,'paused');assert.match(env.gpsStatus,/allow location/);
+  env.resumeTrip();assert.equal(watches.length,2);assert.equal(state.activeTrip.status,'recording');
+});
+

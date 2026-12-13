@@ -1,62 +1,63 @@
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Geolocation } from '@capacitor/geolocation';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { deviceMode, callbackSuffix, connectLocation, createExports } from './native-services.js';
+
+// This bridge is bundled only in the installed app. Default to no web billing
+// even during startup, before a native plugin responds.
+const mode = deviceMode(location);
+const mobile = window.TruckingCostrNative = {
+  isNative: true, mode,
+  storageKey: mode ? 'truckcost_au_device_v1_' + mode : null,
+  async exportFile(name, payload) {
+    if (!Capacitor.isNativePlatform()) return window.toast('File sharing needs the installed app.');
+    if (!confirm('This file can contain financial and location data. Save it somewhere private or share with a trusted recipient only. Continue?')) return;
+    try { await exports.send(name, payload); }
+    catch { window.toast('Export cancelled or unavailable. Your records are unchanged.'); }
+  }
+};
+const exports = createExports({files: Filesystem, share: Share, cache: Directory.Cache, utf8: Encoding.UTF8});
 
 if (Capacitor.isNativePlatform()) {
-  window.TruckingCostrNative = { isNative: true };
-  const watches = new Map();
-  let nextWatchId = 1;
-
-  const nativeGeolocation = {
-    getCurrentPosition(success, error, options = {}) {
-      Geolocation.getCurrentPosition(options).then(success).catch(error);
-    },
-    watchPosition(success, error, options = {}) {
-      const localId = nextWatchId++;
-      watches.set(localId, null);
-      Geolocation.watchPosition(options, (position, failure) => {
-        if (failure) error?.(failure);
-        else if (position) success(position);
-      }).then(nativeId => {
-        if (watches.has(localId)) watches.set(localId, nativeId);
-        else Geolocation.clearWatch({ id: nativeId }).catch(() => {});
-      }).catch(failure => {
-        watches.delete(localId);
-        error?.(failure);
-      });
-      return localId;
-    },
-    clearWatch(localId) {
-      const nativeId = watches.get(localId);
-      watches.delete(localId);
-      if (nativeId) Geolocation.clearWatch({ id: nativeId }).catch(() => {});
-    },
-  };
-
-  try {
-    Object.defineProperty(navigator, 'geolocation', {
-      configurable: true,
-      value: nativeGeolocation,
-    });
-  } catch (error) {
-    console.error('Could not attach native GPS provider', error);
+  void exports.prune().catch(() => {});
+  const gps = connectLocation(Geolocation);
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: gps });
+  function suspend() {
+    gps.clearAll();
+    window.pauseTrip?.('Paused — app moved to background');
   }
-
-  function handleAuthDeepLink(rawUrl) {
+  App.addListener('appStateChange', ({ isActive }) => { if (!isActive) suspend(); });
+  window.addEventListener('pagehide', suspend);
+  // The OS can return the same launch URL again after navigation. Remember
+  // only its digest in this WebView session and never persist an auth URL.
+  let opening = false;
+  async function openLink(raw, launch = false) {
+    const suffix = callbackSuffix(raw);
+    if (!suffix || opening) return;
+    opening = true;
     try {
-      const url = new URL(rawUrl);
-      if (url.protocol !== 'truckingcostrau:' || url.hostname !== 'auth' || url.pathname !== '/callback') return;
-      const authParams = url.search + url.hash;
-      if (authParams) {
-        window.location.replace(window.location.origin + window.location.pathname + authParams);
-      }
-    } catch (error) {
-      console.error('Invalid authentication callback URL', error);
-    }
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(suffix));
+      const mark = Array.from(new Uint8Array(bytes)).join('.');
+      if (sessionStorage.getItem('tc-link-used') === mark) return;
+      sessionStorage.setItem('tc-link-used', mark);
+      if (launch && location.search + location.hash === suffix) return;
+      if (window.pauseTrip) window.pauseTrip('Paused — account link opened');
+      // Relative path also works on capacitor://localhost, where origin can be null.
+      location.replace('/' + suffix);
+    } catch { window.toast?.('Could not open this link. Request a new link.'); }
+    finally { opening = false; }
   }
-
-  App.addListener('appUrlOpen', ({ url }) => handleAuthDeepLink(url));
-  App.getLaunchUrl().then(result => {
-    if (result?.url) handleAuthDeepLink(result.url);
-  }).catch(() => {});
+  App.addListener('appUrlOpen', ({ url }) => openLink(url));
+  App.getLaunchUrl().then(result => { if (result?.url) return openLink(result.url, true); }).catch(() => {});
+  if (Capacitor.getPlatform() === 'android') {
+    App.addListener('backButton', ({canGoBack}) => {
+      if (document.querySelector('#modal.open')) return window.closeModal();
+      if (document.querySelector('#fleetBody')) return window.go('more');
+      if (document.querySelector('#app:not(.hidden) .nav button.active:not([data-tab="home"])')) return window.go('home');
+      if (canGoBack && !mobile.mode) return history.back();
+      App.minimizeApp();
+    });
+  }
 }

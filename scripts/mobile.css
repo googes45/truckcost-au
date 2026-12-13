@@ -1,0 +1,44 @@
+/* Installed app only. Keep controls clear of the notch and gesture bar. */
+:root { --pad-top: env(safe-area-inset-top,0px); --pad-bottom: env(safe-area-inset-bottom,0px); }
+body { padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0px); overflow-wrap:anywhere; }
+#language-bar { padding-top:calc(8px + var(--pad-top)); }
+.app { padding-bottom:calc(110px + var(--pad-bottom)); }
+.top { padding-top:calc(12px + var(--pad-top)); gap:8px; }
+.nav { padding:0 env(safe-area-inset-right,0px) var(--pad-bottom) env(safe-area-inset-left,0px); grid-template-columns:repeat(6,minmax(0,1fr)); }
+.nav button { min-height:58px; overflow-wrap:break-word; line-height:1.2; }
+.sheet { margin-inline:auto; max-height:88dvh; padding-bottom:calc(20px + var(--pad-bottom)); }
+.toast { bottom:calc(92px + var(--pad-bottom)); width:max-content; max-width:92%; }
+.grid,.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.grid>*,.two>*,.row>*,input,select,textarea { min-width:0; max-width:100%; }
+.metric { font-size:clamp(19px,5.8vw,29px); font-variant-numeric:tabular-nums; }
+.btn,.close,.field input,.field select { min-height:46px; }
+.close { min-width:46px; }
+.field input,.field select,.field textarea { font-size:16px; }
+#login.login { display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding:0 14px calc(24px + var(--pad-bottom)); min-height:0; gap:0; }
+#login.login.hidden { display:none; }
+#login::before { content:"Know your costs.\A Own your road."; display:flex; align-items:flex-end;
+  flex:auto; width:calc(100% + 28px); max-width:548px; min-height:clamp(142px,24vh,240px); box-sizing:border-box;
+  padding:0 20px 22px; border-bottom:3px solid var(--accent); color:white; font-weight:900;
+  font-size:clamp(24px,6.4vw,32px); line-height:1.1; letter-spacing:-.5px;
+  background:linear-gradient(90deg,rgba(1,14,34,.86),rgba(1,14,34,.40) 48%,transparent 78%),url("assets/sunset-truck.webp") center 53%/cover; }
+.loginbox { padding:18px; width:100%;max-width:520px; flex:auto; margin-top:12px; }
+.loginbox h2 {font-size:20px;margin:14px 0 6px}
+.loginbox p {line-height:1.4; margin:6px 0 12px}
+.loginbox .eyebrow {display:none}
+.logo { display:flex; align-items:center; gap:5px; font-size:22px; }
+.logo::before { width:44px; height:44px; border-radius:10px; margin:0 6px 0 0; }
+.mobile-entry {display:grid;grid-template-columns:1fr auto;gap:8px;margin:14px 0 0}
+.mobile-entry a {display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px}
+#login .mobile-hint {margin:8px 0 16px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.loginbox a:not(.btn),.card a:not(.btn) {color:#99cfff}
+@media(max-width:360px){.mobile-entry{grid-template-columns:1fr}.nav button{font-size:10px}.card{padding:12px}}
+@media(orientation:landscape) and (max-height:520px){#login::before{min-height:105px} .nav button{padding-block:4px;min-height:48px}}
+
+.pill { flex-shrink:0; white-space:nowrap; }
+#gpsStatus { white-space:normal; max-width:58%; }
+.tableline { flex-wrap:wrap; gap:6px; }
+.tableline b { text-align:right; }
+.tableline span { flex:1 0 40%; }
+.action-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0;}
+.action-row button {min-height:46px; padding:10px;}

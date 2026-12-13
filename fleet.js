@@ -1,5 +1,7 @@
 'use strict';
 (() => {
+ const mobile=!!window.TruckingCostrNative?.isNative;
+ if(window.TruckingCostrNative?.mode||!window.supabase)return;
  const client=window.supabase.createClient('https://yxbuafwhfyxyrfvzbzpb.supabase.co','sb_publishable_7Bf7EPeN_AsCz1ZQbPcc3w_WeHDUDgK',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'sb-yxbuafwhfyxyrfvzbzpb-auth-token'}});
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const el=()=>document.getElementById('content');
@@ -59,6 +61,7 @@
   }catch{box.hidden=false;box.textContent='Invitations unavailable. Check that your account email is verified.'}
  }
 async function billingPanel(fleet,trucks){
+ if(mobile)return;
  const box=document.getElementById('fleetBilling');
  if(!box)return;
  const call=async action=>{
@@ -104,11 +107,12 @@ async function billingPanel(fleet,trucks){
  }catch{box.textContent='Billing status unavailable. Request a quote below.'}
 }
  function estimate(count){
+  if(mobile)return '';
   const total=count>100?'Custom quote required':count?'A$'+(count*14).toFixed(2)+' + GST (A$'+(count*15.4).toFixed(2)+' incl. GST) per month':'Register a truck to see your estimate.';
   return '<div class="card"><b>Fleet estimate · '+count+' trucks</b><p>'+total+'</p><p class="small muted">Devices and connectivity quoted separately.</p><div id="fleetBilling" aria-live="polite">Checking subscription…</div><a class="btn secondary" href="mailto:jeemswelding2@gmail.com?subject=Fleet%20quote&body=Please%20quote%20for%20'+count+'%20trucks.">Request a quote</a></div>';
  }
  window.fleetPage=async()=>{
-  go('more');const c=el();c.innerHTML='<div class="hero"><div class="eyebrow">Fleet accounts · beta</div><h1>Fleet HQ</h1><p class="muted">Owners can manage trucks and jobs. Existing members can view them. Personal jobs stay private. Verified accounts can join by invitation. Fleet owners can review subscription options under View trucks and jobs.</p></div><div id="fleetMessage" class="small muted">Loading fleets…</div><div id="fleetBody"></div><div class="actions"><button class="btn secondary" onclick="go(\'more\')">Back to More</button></div>';
+  go('more');const c=el();c.innerHTML='<div class="hero"><div class="eyebrow">Fleet accounts · beta</div><h1>Fleet HQ</h1><p class="muted">Owners can manage trucks and jobs. Existing members can view them. Personal jobs stay private. Verified accounts can join by invitation.'+(mobile?'':' Fleet owners can review subscription options under View trucks and jobs.')+'</p></div><div id="fleetMessage" class="small muted">Loading fleets…</div><div id="fleetBody"></div><div class="actions"><button class="btn secondary" onclick="go(\'more\')">Back to More</button></div>';
   try{const u=await user();current=u.id;const {data,error}=await client.from('fleets').select('id,name,owner_id').order('created_at',{ascending:false});if(error)throw error;
   const owned=data.filter(f=>f.owner_id===u.id);
   document.getElementById('fleetBody').innerHTML='<div id="fleetAccess" class="card" hidden></div><div class="card"><b>Create your fleet</b><p class="small muted">Use your registered company or trading name. Fleet names are not verified.</p><div class="field"><label>Fleet name</label><input id="newFleetName" maxlength="120" placeholder="Your transport business"></div><button class="btn" onclick="fleetCreate()">＋ Create fleet</button></div>'+(data.length?data.map(f=>'<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">'+(f.owner_id===u.id?'Owner':'Member')+'</p><button class="btn secondary" onclick="fleetOpen(\''+f.id+'\')">View trucks and jobs</button></div>').join(''):'<p class="muted">No fleet accounts yet.</p>')+'<p class="small muted">Beta: this register does not change your existing personal jobs or automatically include trucks from My Trucks.</p>';
@@ -125,7 +129,7 @@ async function billingPanel(fleet,trucks){
  document.getElementById('fleetBody').innerHTML='<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">Fleet truck register</p>'+(canEdit?'<div class="field"><label>Registration</label><input id="fleetRego" maxlength="30" placeholder="Truck rego"></div><div class="field"><label>Truck description</label><input id="fleetLabel" maxlength="120" placeholder="Optional description"></div><button class="btn" onclick="fleetAddVehicle(\''+id+'\')">＋ Register truck</button>':'')+'</div>'+(canEdit?estimate(v.length)+'<div id="fleetAccess" class="card"></div>':'')+(v.length?v.map(x=>'<div class="card"><b>'+escape(x.registration)+'</b><p class="small muted">'+escape(x.label)+'</p></div>').join(''):'<p class="muted">No trucks registered to this fleet yet.</p>')+(allowed?'<div class="section-title">Fleet jobs · beta</div>'+(canEdit?'<div class="card"><div class="field"><label>Job title</label><input id="fleetJobTitle" maxlength="160" placeholder="e.g. Brisbane to Toowoomba"></div><div class="field"><label>Notes</label><input id="fleetJobNotes" maxlength="1000" placeholder="Optional job notes"></div><button class="btn" onclick="fleetAddJob(\''+id+'\')">＋ Add fleet job</button></div>':'')+(jobs.length?jobs.map(j=>'<div class="card"><b>'+escape(j.title)+'</b><p class="small muted">'+escape(statusNames[j.status] || j.status)+(j.notes?' · '+escape(j.notes):'')+'</p>'+jobControl(j,canEdit)+'</div>').join(''):'<p class="muted">No shared fleet jobs yet.</p>'):'<p class="card">'+(canEdit?'Jobs and team access require a current subscription covering all registered trucks.':'Contact the fleet owner to restore access to trucks and jobs.')+'</p>')+'<button class="btn secondary" onclick="fleetPage()">All fleets</button>';
  if(canEdit){
    accessPanel(id,allowed);
-   if(plan==='owner')document.getElementById('fleetBilling').textContent='Unrestricted owner access. No subscription required.';
+   if(!mobile && plan==='owner')document.getElementById('fleetBilling').textContent='Unrestricted owner access. No subscription required.';
    else billingPanel(id,v.length);
  }
  if(canEdit) document.querySelectorAll('#fleetBody [data-job-status]').forEach(select=>{

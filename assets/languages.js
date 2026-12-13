@@ -2,6 +2,16 @@
 (() => {
 'use strict';
 const messages = {
+ "Open local workspace": ["फ़ोन पर काम करें","ਫ਼ੋਨ ਉੱਤੇ ਕੰਮ ਕਰੋ"],
+ "Try demo": ["डेमो आज़माएँ","ਡੈਮੋ ਅਜ਼ਮਾਓ"],
+ "Works offline. Local records stay on this phone, separate from demo and cloud records.": ["बिना इंटरनेट काम करता है। लोकल रिकॉर्ड इस फ़ोन पर रहते हैं और डेमो व क्लाउड से अलग हैं।","ਇੰਟਰਨੈੱਟ ਤੋਂ ਬਿਨਾਂ ਕੰਮ ਕਰਦਾ ਹੈ। ਸਥਾਨਕ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਡੈਮੋ ਅਤੇ ਕਲਾਊਡ ਤੋਂ ਵੱਖ ਰਹਿੰਦੇ ਹਨ।"],
+ "Sign in for your account and fleet records.": ["खाते और फ़्लीट रिकॉर्ड के लिए साइन इन करें।","ਖਾਤੇ ਅਤੇ ਫ਼ਲੀਟ ਦੇ ਰਿਕਾਰਡਾਂ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ।"],
+ "Close workspace": ["वर्कस्पेस बंद करें","ਵਰਕਸਪੇਸ ਬੰਦ ਕਰੋ"],
+ "Records stay on this phone. Export a backup before removing the app.": ["रिकॉर्ड इस फ़ोन पर रहते हैं। ऐप हटाने से पहले बैकअप निर्यात करें।","ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਰਹਿੰਦੇ ਹਨ। ਐਪ ਹਟਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਬੈਕਅੱਪ ਨਿਰਯਾਤ ਕਰੋ।"],
+ "Pause trip": ["यात्रा रोकें","ਯਾਤਰਾ ਰੋਕੋ"],
+ "Paused — allow location access, then resume": ["रुका हुआ — लोकेशन की अनुमति दें, फिर जारी रखें","ਰੁਕੀ ਹੋਈ — ਟਿਕਾਣੇ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ ਅਤੇ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ"],
+ "Paused — check GPS and resume": ["रुका हुआ — GPS जाँचें और जारी रखें","ਰੁਕੀ ਹੋਈ — GPS ਜਾਂਚੋ ਅਤੇ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ"],
+ "＋ Fuel": ["＋ ईंधन","＋ ਬਾਲਣ"],
  "Ask about the Owner-Driver plan": ["मालिक-चालक प्लान के बारे में पूछें","ਮਾਲਕ-ਡਰਾਈਵਰ ਪਲਾਨ ਬਾਰੇ ਪੁੱਛੋ"],
  "No email? Contact TruckingCostr AU for help": ["ईमेल नहीं मिला? मदद के लिए TruckingCostr AU से संपर्क करें","ਈਮੇਲ ਨਹੀਂ ਮਿਲੀ? ਮਦਦ ਲਈ TruckingCostr AU ਨਾਲ ਸੰਪਰਕ ਕਰੋ"],
  "Email delivery failed. Try again later or contact us below. Never email your password or a sign-in link.": ["ईमेल नहीं भेजा जा सका। बाद में कोशिश करें या नीचे संपर्क करें। पासवर्ड या साइन-इन लिंक ईमेल में न भेजें।","ਈਮੇਲ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਬਾਅਦ ਵਿੱਚ ਕੋਸ਼ਿਸ਼ ਕਰੋ ਜਾਂ ਹੇਠਾਂ ਸੰਪਰਕ ਕਰੋ। ਪਾਸਵਰਡ ਜਾਂ ਸਾਈਨ-ਇਨ ਲਿੰਕ ਈਮੇਲ ਰਾਹੀਂ ਨਾ ਭੇਜੋ।"],

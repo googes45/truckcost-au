@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  if(window.TruckingCostrNative?.mode)return;
   const projectUrl = 'https://yxbuafwhfyxyrfvzbzpb.supabase.co';
   const KEY = 'sb_publishable_7Bf7EPeN_AsCz1ZQbPcc3w_WeHDUDgK';
   if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
@@ -49,7 +50,22 @@
     link.hidden = false;
   }
   function status(text) { const el = document.getElementById('cloudStatus'); if (el) el.textContent = text; }
-  function showLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudResend" class="btn secondary" style="width:100%;margin-top:8px">Resend verification email</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><a class="small" hidden id="cloudEmailHelp" style="color:inherit;text-decoration:underline">No email? Contact TruckingCostr AU for help</a><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudResend').onclick = () => auth('resend'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
+  function renderLogin() { if (app) app.classList.add('hidden'); if (login) { login.classList.remove('hidden'); login.innerHTML = '<div class="loginbox"><div class="logo">TruckingCostr <span>AU</span></div><div class="eyebrow">Know what your truck really costs.</div><h2>Driver account</h2><p class="muted">Sign in to your private cloud workspace or create an account. For invited lifetime access, use the exact email address the owner invited.</p><div class="field"><label for="cloudEmail">Email address</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="cloudPassword">Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><button id="cloudSignIn" class="btn" style="width:100%">Sign in</button><button id="cloudSignUp" class="btn secondary" style="width:100%;margin-top:8px">Create account</button><button id="cloudResend" class="btn secondary" style="width:100%;margin-top:8px">Resend verification email</button><button id="cloudReset" class="btn secondary" style="width:100%;margin-top:8px">Forgot password?</button><button id="cloudResume" class="btn" style="width:100%;margin-top:8px;display:none">Resume saved workspace</button><button id="cloudDemo" class="btn secondary" style="width:100%;margin-top:8px">Start fresh demo workspace</button><p id="cloudAuthMessage" class="small muted" role="status" aria-live="polite"></p><a class="small" hidden id="cloudEmailHelp" style="color:inherit;text-decoration:underline">No email? Contact TruckingCostr AU for help</a><p class="small"><a href="./">Website home</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="https://github.com/googes45/truckcost-au/issues" target="_blank" rel="noopener">Report a problem</a></p></div>'; document.getElementById('cloudSignIn').onclick = () => auth('signin'); document.getElementById('cloudSignUp').onclick = () => auth('signup'); document.getElementById('cloudResend').onclick = () => auth('resend'); document.getElementById('cloudReset').onclick = () => auth('reset'); const resume = document.getElementById('cloudResume'); const saved = state && state.user && ['demo@truckingcostr.au','Local operator'].includes(state.user.email); if (saved) { resume.style.display = 'block'; resume.onclick = () => window.showApp(); } document.getElementById('cloudDemo').onclick = () => { if (saved && !confirm('Start a fresh demo? This replaces the saved browser workspace, including your test jobs. Export a backup first if you need them.')) return; if (typeof window.createDemo === 'function') window.createDemo(); }; } }
+  function showLogin() {
+    renderLogin();
+    if (web || !login) return;
+    const intro = login.querySelector('h2 + p');
+    if (intro) intro.textContent = 'Sign in for your account and fleet records.';
+    login.querySelector('.logo')?.insertAdjacentHTML('afterend',
+      '<div class="mobile-entry"><a class="btn" href="?device=local">Open local workspace</a><a class="btn secondary" href="?device=demo">Try demo</a></div>' +
+      '<p class="small muted mobile-hint">Works offline. Local records stay on this phone, separate from demo and cloud records.</p>');
+    document.getElementById('cloudDemo')?.remove();
+    login.querySelector('a[href="./"]')?.parentElement?.replaceChildren();
+    const links = document.createElement('p');
+    links.className='small';
+    links.innerHTML='<a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="mailto:jeemswelding2@gmail.com">Support</a>';
+    login.querySelector('.loginbox')?.append(links);
+  }
   async function auth(mode) {
     const email = document.getElementById('cloudEmail').value.trim();
     const password = document.getElementById('cloudPassword').value;
@@ -122,7 +138,7 @@
   const colourMode = colourQuery.get('colour');
   const validColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v);
   const requested = ['base','accent'].map(k => '#' + colourQuery.get(k));
-  const colourOffer = colourMode === 'review' && requested.every(validColour);
+  const colourOffer = web && colourMode === 'review' && requested.every(validColour);
   const colourReturn = colourMode === 'return' || colourMode === 'cancel';
   function clearColour(){
     document.getElementById('account-colour')?.remove();
@@ -232,7 +248,7 @@
           // The database denies personal cloud writes for a free account.
           scope.localOnly = true;
           setSyncState(scope, '● DEVICE ONLY');
-          toast('Saved on this device. Check your plan in More for cloud sync.');
+          toast(web ? 'Saved on this device. Check your plan in More for cloud sync.' : 'Saved on this device. Export a backup before signing out.');
           return false;
         }
         setSyncState(scope, '● SYNC ISSUE');
@@ -315,7 +331,7 @@
   window.signOut = async function () {
     if (leaving) return;
     const scope = workspace;
-    if (scope && state.activeTrip?.status === 'recording') return toast('Finish or pause the active trip before signing out.');
+    if (state.activeTrip?.status === 'recording') return toast('Finish or pause the active trip before signing out.');
     leaving = true;
     if (app) app.inert = true;
     clearTimeout(timer);
@@ -346,6 +362,7 @@
   // Authenticated Owner-Driver billing. The server determines price and entitlement.
   let billingBusy = false;
   window.ownerBilling = async function (action) {
+    if (!web) return;
     const scope = workspace;
     const panel = document.getElementById('ownerBillingStatus');
     if (!panel || billingBusy) return;
@@ -423,7 +440,7 @@
     }
   };
   client.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') { backupAuthGeneration++; backupAuthHasSession = false; invalidateWorkspace(); state = emptyState(); originalSave(); showLogin(); }
+    if (event === 'SIGNED_OUT') { window.pauseTrip?.('Paused — signed out'); backupAuthGeneration++; backupAuthHasSession = false; invalidateWorkspace(); state = emptyState(); originalSave(); showLogin(); }
     if (event === 'PASSWORD_RECOVERY') { backupAuthGeneration++; recoveringPassword = true; showPasswordRecovery(); }
     if (event === 'SIGNED_IN') {
       backupAuthGeneration++;

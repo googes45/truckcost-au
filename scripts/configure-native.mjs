@@ -4,6 +4,7 @@ const platform = process.argv[2] || 'both';
 if (platform === 'android' || platform === 'both') {
 const androidPath = new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url);
 let android = await readFile(androidPath, 'utf8');
+android = android.replace('android:allowBackup="true"','android:allowBackup="false"');
 const permissions = [
   '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
   '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
@@ -62,3 +63,27 @@ addRootEntry('CFBundleURLTypes', [
 await writeFile(iosPath, plist);
 }
 console.log('Configured ' + platform + ' native GPS permissions and truckingcostrau://auth/callback deep links');
+
+import { configureArtwork } from './native-artwork.mjs';
+if (platform === 'ios' || platform === 'both') {
+  const path='ios/App/App.xcodeproj/project.pbxproj';
+  let project=await readFile(path,'utf8');
+  if(!project.includes('PrivacyInfo.xcprivacy')){
+    // Add the manifest to the app group and Copy Bundle Resources.
+    let entries=0;
+    project=project.replace(/^.*\/\* Assets\.xcassets( in Resources)? \*\/.*$/gm, line=>{
+      entries++;
+      const copy=line.replaceAll('504EC30F1FED79650016851F','B00BA1000000000000000001')
+        .replaceAll('504EC30E1FED79650016851F','B00BA1000000000000000002')
+        .replaceAll('Assets.xcassets','PrivacyInfo.xcprivacy')
+        .replace('folder.assetcatalog','text.xml');
+      if(!copy.includes('B00BA1'))throw Error('Check the Xcode project template');
+      return line+'\n'+copy;
+    });
+    if(entries!==4)throw Error('Unexpected iOS resource references');
+    await writeFile(path,project);
+  }
+  await writeFile('ios/App/App/PrivacyInfo.xcprivacy',await readFile('scripts/PrivacyInfo.xcprivacy'));
+  await configureArtwork('ios');
+}
+if (platform === 'android' || platform === 'both') await configureArtwork('android');

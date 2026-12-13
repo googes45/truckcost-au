@@ -5,11 +5,10 @@ const root = process.cwd();
 const webDir = resolve(root, 'www');
 const files = [
   'app.html',
-  'assets',
+  'assets/languages.js',
+  'assets/sunset-truck.webp',
   'cloud-auth.js',
   'fleet.js',
-  'sw.js',
-  'manifest.webmanifest',
   'privacy.html',
   'terms.html',
   'delete-account.html',

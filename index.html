@@ -126,12 +126,18 @@ try{const saved=localStorage.getItem("tc-colour");if(["blue","gold","red"].inclu
 document.documentElement.dataset.scheme=scheme;
 </script>
 <link rel="stylesheet" href="assets/road-colours.css">
+<style>
+.custom-colour{margin-top:12px}
+.custom-colour a.button.alt{font-size:15px;padding:9px 14px;text-align:center}
+.custom-colour small{display:block;color:var(--muted);margin-top:6px;font-size:14px}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
 <main id="main-content">
 <section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">Built for Australian truckies</div><h1>Know your costs.<br><em>Own your road.</em></h1><p class="lead">Every kilometre has a cost. Every job needs to pay. TruckingCostr AU brings truck running costs, job records and practical business tools together, so you can make decisions with your numbers in front of you.</p><div class="actions"><a class="button" href="./app.html">Try the web app</a><a class="button alt" href="#features">Explore features</a></div><label class="scheme">Colour scheme<select id="road-colour"><option value="blue">Dark Blue &amp; Silver</option><option value="gold">Black, Gold &amp; Chrome</option><option value="red">Black, Red &amp; White</option></select></label>
+<div class="custom-colour"><a class="button alt" href="mailto:jeemswelding2@gmail.com?subject=TruckingCostr%20AU%20custom%20colour%20scheme&amp;body=Please%20send%20me%20a%20quote%20for%20a%20custom%20colour%20scheme.%0D%0A%0D%0ABusiness%20name%3A%20%0D%0APreferred%20colours%20or%20hex%20codes%3A%20%0D%0AContact%20details%3A%20">Request custom colour scheme</a><small>Additional fee applies. Price confirmed before work starts.</small></div>
 <script>
 const colourPicker=document.getElementById("road-colour");
 colourPicker.value=scheme;

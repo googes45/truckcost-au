@@ -127,7 +127,7 @@ function costFixture(distance) {
   const row={name:'Test load',vehicleId:1,date:'2026-12-08',distance:100,revenue:400,fuel:2,fuelPrice:2,tolls:10,other:0,driver:20};
   const state={vehicles:[{name:'Rig',id:1,odo:5000+distance,initialOdo:5000}],jobs:[row],
     expenses:[{date:row.date,vehicleId:1,amount:500,category:'Repairs'}],maintenance:[]};
-  const ctx={state,num:Number,document:{getElementById:id=>({value:({reportFrom:'2026-12-01',reportTo:'2026-12-31'})[id]})},
+  const ctx={state,num:v=>Number(v)||0,document:{getElementById:id=>({value:({reportFrom:'2026-12-01',reportTo:'2026-12-31'})[id]})},
     installed:{isNative:true,exportFile:(_,csv)=>csv}};
   for(const name of ['veh','recordedKm','annualFixed','fuelIntervalStats','jobFuel','vehicleNonFuelCostPerKm','jobCostBreakdown','reportData','exportReportCsv']){
     const line=source.split('\n').find(l=>l.startsWith('function '+name+'('));
@@ -153,4 +153,21 @@ test('measured fill costs and odometer-based overhead agree on jobs, totals and 
   assert.equal(b.total,140);assert.equal(b.profit,260);
   assert.equal(r.jobProfit,b.profit);assert.equal(r.trucks[0].jobCosts,b.total);
   assert.match(ctx.exportReportCsv(),/"Test load","400","140.00","260.00"/);
+});
+
+test('each truck shows only its own tyres and waits for distance before quoting a rate',()=>{
+  const {ctx,state}=costFixture(0);
+  const src=readFileSync(new URL('../app.html',import.meta.url),'utf8');
+  const view=src.slice(src.indexOf('function vehiclesPage('),src.indexOf('\n',src.indexOf('No vehicles yet.</p>')));
+  Object.assign(ctx,{moneyRate:n=>String(n),money:String,esc:v=>String(v||''),tyreDistance:()=>0,
+    fuelEfficiencyAlert:()=>({text:'Waiting'})});
+  state.vehicles.push({id:2,odo:1000,initialOdo:0,finance:50});
+  state.tyres=[{id:900,vehicleId:1,brand:'Example tyre',position:'Steer',status:'active',cost:800}];
+  vm.runInNewContext(src.split('\n').find(l=>l.startsWith('function vehicleCostPerKm(')),ctx);
+  vm.runInNewContext(view,ctx);
+  const page={};
+  ctx.vehiclesPage(page);
+  assert.equal(ctx.vehicleCostPerKm(state.vehicles[0]),null);
+  assert.equal(ctx.vehicleCostPerKm(state.vehicles[1]),0.6);
+  assert.equal(page.innerHTML.split('Example tyre').length,2);
 });

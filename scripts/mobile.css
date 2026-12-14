@@ -37,9 +37,11 @@ body { padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0
 
 .pill { flex-shrink:0; white-space:nowrap; }
 #gpsStatus { white-space:normal; max-width:58%; }
-.tableline { flex-wrap:wrap; gap:6px; }
+.tableline { grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:10px; align-items:start; }
 .tableline b { text-align:right; }
-.tableline span { flex:1 0 40%; }
+.tableline span,.tableline b { min-width:0; line-height:1.35; }
+.rig-rate { text-align:right; max-width:46%; }
+.rig-rate b { font-variant-numeric:tabular-nums; }
 .action-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0;}
 .action-row button {min-height:46px; padding:10px;}
 

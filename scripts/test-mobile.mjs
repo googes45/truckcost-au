@@ -45,6 +45,11 @@ try {
     for(const tab of ['jobs','vehicles','expenses','jokes','more']){
       await nav(tab);
       await capture(tab);
+      if(tab==='vehicles'){
+        const label=page.getByText('Measured fuel use',{exact:true});
+        assert.ok(await label.evaluate(el=>el.getBoundingClientRect().width>=92),'Narrow fuel label');
+        await page.getByText('Incl. annual fixed costs',{exact:true}).waitFor();
+      }
     }
     assert.equal(await page.locator('[data-owner-billing], #plan-heading, [onclick="fleetPage()"]').count(),0);
     await click('button[onclick="signOut()"]');
@@ -54,6 +59,7 @@ try {
     await click('[onclick="vehicleModal()"]');
     await page.fill('#vn','Local test rig');
     await click('[onclick="saveVehicle(0)"]');
+    await page.getByText('Add distance',{exact:true}).waitFor();
     await nav('jobs');
     await click('[onclick="jobModal()"]');
     await page.fill('#jn','Local test load');

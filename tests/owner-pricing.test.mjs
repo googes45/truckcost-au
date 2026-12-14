@@ -191,7 +191,9 @@ test('signup and resend preserve fleet choice and never start a payment', async 
 });
 
 test('failed email offers a manual enquiry with no credentials or automatic payment', async () => {
-  assert.match(html,/mailto:jeemswelding2@gmail\.com\?subject=TruckingCostr%20AU%20Owner-Driver%20enquiry/);
+  assert.doesNotMatch(html,/Ask about the Owner-Driver plan|Owner-Driver%20enquiry/i);
+  assert.match(html,/id="owner-subscribe"[^>]+>Subscribe now/);
+  assert.match(html,/Try the free demo/);
   for (const [route,plan] of [['fleet','Fleet HQ'],['owner-driver','Owner-Driver']]) {
     const user = await driver(null,'?plan='+route,true,{signUpError:{status:500,message:'SMTP failure'}});
     user.field('cloudEmail').value='driver@example.invalid';

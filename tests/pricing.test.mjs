@@ -12,9 +12,10 @@ test('web and fleet monthly prices retain cents, capacity and GST', () => {
   assert.deepEqual(rows,[[5,70,77],[10,140,154],[25,350,385],[50,700,770],[100,1400,1540]]);
   for (const [,base,gross] of rows) assert.equal(Math.round(gross*100),Math.round(base*110));
 });
-test('enterprise and fleet plans have an enquiry route without direct payment', () => {
+test('fleet pricing opens Fleet HQ without a quote email or direct payment', () => {
   assert.match(section,/101\+.*Custom quote/);
-  assert.match(section,/mailto:.*fleet%20quote/);
+  assert.doesNotMatch(section,/mailto:|Request a fleet quote/i);
+  assert.match(section,/href="\.\/app\.html\?plan=fleet">Open Fleet HQ/);
   assert.doesNotMatch(section,/buy\.stripe|checkout\.stripe|Pricing pending/i);
   assert.match(section,/minimum-term/);
 });

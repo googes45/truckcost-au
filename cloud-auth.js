@@ -107,6 +107,7 @@
     }
   }
   function showPasswordRecovery() {
+    clearColour();
     if (app) app.classList.add('hidden');
     if (!login) return;
     login.classList.remove('hidden');
@@ -139,22 +140,41 @@
   const validColour = v => typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v);
   const requested = ['base','accent'].map(k => '#' + colourQuery.get(k));
   const colourOffer = web && colourMode === 'review' && requested.every(validColour);
-  const colourReturn = colourMode === 'return' || colourMode === 'cancel';
+  const colourReturn = web && (colourMode === 'return' || colourMode === 'cancel');
   function clearColour(){
-    document.getElementById('account-colour')?.remove();
+    window.TruckColours?.clear();
     document.getElementById('colour-review')?.remove();
   }
-  function useColour(base,accent){
-    if(!validColour(base)||!validColour(accent))return;
-    const contrast = hex => {
-      const c=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
-      return c[0]*.2126+c[1]*.7152+c[2]*.0722>.179?'black':'white';
-    };
-    const style=document.createElement('style');
-    style.id='account-colour';
-    style.textContent='body{background:'+base+'} #app .top,#app .nav{background:'+base+';color:'+contrast(base)+'} #app .top .brand,#app .top .status,#app .top .brand span,#app .nav button{color:'+contrast(base)+'} #app .btn:not(.secondary):not(.danger),#app .nav button.active,#app .bar i{background:'+accent+';color:'+contrast(accent)+'} #app .card{border-top:3px solid '+accent+'} #app .top{border-bottom:3px solid '+accent+'}';
-    document.head.append(style);
+  // Native shells can only read an existing paid pair, never create or cancel an order.
+  async function restoreNativeColour(scope){
+    try{
+      const {data:auth}=await client.auth.getSession();
+      if(workspace!==scope||auth.session?.user.id!==scope.user.id)return;
+      const {data,error}=await client.functions.invoke('account-colours',{
+        headers:{Authorization:'Bearer '+auth.session.access_token},body:{action:'status'}
+      });
+      if(workspace!==scope||recoveringPassword||leaving)return;
+      if(error||!data)throw Error();
+      if(data.state==='paid'&&[data.base,data.accent].every(validColour)){
+        window.TruckColours?.restore(scope.user.id,data.base,data.accent);
+      }else if(data.state==='none'){
+        window.TruckColours?.message('Preview only. No custom scheme is saved for this account.');
+      }else throw Error();
+    }catch{
+      if(workspace===scope)window.TruckColours?.message('Could not load custom colours. Sign in again when online.');
+    }
   }
+  // Reuse the signed-in session and keep unsaved form fields and trips in place.
+  if(web)window.reviewAppColours=(base,accent)=>{
+    if(!workspace?.ready || recoveringPassword || leaving)return false;
+    if(workspace.colourBusy){
+      window.TruckColours?.message('Checking your custom colour order…');
+      return true;
+    }
+    if(![base,accent].every(validColour))return false;
+    void checkColour(workspace,'review',[base,accent]);
+    return true;
+  };
   async function checkColour(scope,action='status',colours=requested){
     if(workspace!==scope||!scope.ready||window.TruckingCostrNative?.isNative||scope.colourBusy)return;
     scope.colourBusy=true;
@@ -162,7 +182,7 @@
       document.getElementById('colour-review')?.remove();
       const box=document.createElement('section');
       box.id='colour-review';box.className='card';box.setAttribute('role','status');
-      box.textContent=text;app.prepend(box);
+      box.textContent=text;app.prepend(box);box.scrollIntoView?.({block:'start'});
       return box;
     };
     const button=(box,label,fn)=>{
@@ -175,24 +195,26 @@
     try{
       const {data:auth}=await client.auth.getSession();
       if(workspace!==scope||auth.session?.user.id!==scope.user.id)return;
-      const {data,error}=await client.functions.invoke('colour-checkout',{headers:{Authorization:'Bearer '+auth.session.access_token},body:action==='checkout'?{action,base:colours[0],accent:colours[1]}:{action}});
-      if(workspace!==scope)return;
+      const {data,error}=await client.functions.invoke('colour-checkout',{headers:{Authorization:'Bearer '+auth.session.access_token},body:action==='checkout'?{action,base:colours[0],accent:colours[1]}:{action:action==='review'?'status':action}});
+      if(workspace!==scope||recoveringPassword||leaving)return;
       if(error||!data)throw Error();
       if(data.state==='checkout'&&action==='checkout'&&new window.URL(data.url).origin==='https://checkout.stripe.com'){
         location.assign(data.url);return;
       }
       if(data.state==='paid'){
-        clearColour();useColour(data.base,data.accent);
+        if(![data.base,data.accent].every(validColour))throw Error();
+        clearColour();
+        window.TruckColours?.restore(scope.user.id,data.base,data.accent,colourReturn||colourOffer||action==='checkout'||action==='review');
         if(colourReturn||colourOffer||action!=='status')dismiss(show('Custom colours active for this account. '+data.base+' / '+data.accent+'. No further payment is needed.'));
         return;
       }
       if(data.state==='pending'||data.state==='none'||data.state==='expired'){
         const pending=data.state==='pending';
-        if(!pending&&!colourOffer){
+        if(!pending&&!colourOffer&&action!=='review'){
           if(colourReturn||action!=='status')dismiss(show('No active colour order. Choose your colours on the homepage to start again.'));
           return;
         }
-        const pair=pending?[data.base,data.accent]:requested;
+        const pair=pending?[data.base,data.accent]:colours;
         if(!pair.every(validColour))throw Error();
         const box=show((pending?'Unpaid order. ':'')+'One custom scheme for '+scope.user.email+' only. Background '+pair[0]+' and accent '+pair[1]+'. A$53.90 once including GST. This does not include a subscription.');
         const swatch=document.createElement('div');swatch.style.cssText='height:42px;margin-top:10px;border:1px solid white;border-radius:8px;background:linear-gradient(90deg,'+pair[0]+' 60%,'+pair[1]+' 60%)';box.append(swatch);
@@ -206,7 +228,7 @@
     }catch{
       if(workspace===scope&&(colourOffer||colourReturn||action!=='status')){
         const box=show('Unable to verify payment. If you paid, check again before starting another order.');
-        button(box,'Check again',()=>checkColour(scope));dismiss(box);
+        button(box,'Check again',()=>checkColour(scope,action==='review'?'review':'status',colours));dismiss(box);
       }
     }finally{scope.colourBusy=false}
   }
@@ -290,7 +312,8 @@
       // Avoid an empty upsert for a new free account, which would fail and trap sign-out.
       if (!hasCloud && hasLocalData()) markDirty(scope);
       window.showApp();
-      void checkColour(scope);
+      if(web)void checkColour(scope);
+      else void restoreNativeColour(scope);
       if (route === '?plan=choose' && !recoveringPassword) {
         window.go('more');
         route = '';

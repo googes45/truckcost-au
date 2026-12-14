@@ -1,0 +1,126 @@
+/* The homepage and app share palettes, truck photography and wordmarks. */
+:root {
+  color-scheme:dark; --text:#f7f9fc; --bg:var(--ink); --panel2:var(--navy);
+  --accent:var(--gold); --control:var(--blue);
+  --header:var(--ink); --header-text:var(--text); --highlight:var(--accent);
+}
+body {font-family:"Open Sans",system-ui,sans-serif; min-height:100vh; overflow-wrap:anywhere}
+a:not(.btn) {color:var(--accent)}
+:is(a,button,input,select,textarea,summary):focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+::selection {background:var(--accent);color:#021128}
+.btn {line-height:1.3; min-height:44px}
+.btn:not(.secondary,.danger,.good) {box-shadow:inset 0 1px 0 #ffffff55,0 2px 5px #0002;text-shadow:0 1px 2px #0004}
+.btn.secondary {border-color:var(--line)}
+.btn:disabled {opacity:.68;cursor:wait}
+.field textarea {font:inherit}
+.field input::placeholder,.field textarea::placeholder {color:var(--muted);opacity:.78}
+.sheet {margin-inline:auto;background:var(--navy)}
+.grid,.two {grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric {font-size:clamp(19px,5.8vw,29px);font-variant-numeric:tabular-nums}
+.grid>*,.row>*,.two>* {min-width:0}
+.top,.nav {background:var(--header);color:var(--header-text)}
+.top {gap:10px;min-height:58px}
+.status {color:var(--highlight);border-color:var(--line);text-align:center;max-width:48%}
+.brand,.logo {
+  overflow:hidden;white-space:nowrap;text-indent:-9999px;
+  background:var(--logo) left center/contain no-repeat;
+}
+.brand {width:min(52%,230px);height:28px}
+.logo {width:min(100%,320px);height:32px;margin:0 auto 18px;background-position:center;mix-blend-mode:lighten}
+.hero h1,.login::before {font-family:Montserrat,system-ui,sans-serif}
+.hero {padding:8px 0 6px}
+.hero h1 {letter-spacing:-.7px}
+.nav {grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button {color:var(--header-text);min-height:60px;overflow-wrap:anywhere}
+.nav button.active {color:var(--highlight);font-weight:750;box-shadow:inset 0 3px var(--highlight)}
+.nav button:focus-visible {outline-offset:-4px}
+.app {padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+.bar i {background:var(--control)}
+/* Custom base and action colours are only set after account verification.
+   Use the same contrast calculation for previews and the workspace. */
+:root[data-custom] {--ink:var(--custom-base);--text:var(--base-text);--accent:var(--base-text);
+  --muted:var(--base-text);--line:var(--base-text);--panel:var(--ink);--navy:var(--ink);
+  --panel:color-mix(in srgb,var(--ink) 84%,var(--surface-tone));
+  --navy:color-mix(in srgb,var(--ink) 92%,var(--surface-tone));
+  --line:color-mix(in srgb,var(--ink) 58%,var(--text));
+  --muted:var(--soft-text);
+  --header:var(--custom-base);--header-text:var(--base-text);
+  --highlight:var(--base-text);--start:var(--custom-accent);--end:var(--custom-accent);
+  --label:var(--action-text);--control:var(--custom-accent)}
+:root[data-custom] :is(.good,.bad):not(.btn) {color:var(--text);font-weight:700}
+:root[data-custom] #language-bar,:root[data-custom] #tc-language {color:var(--text)}
+:root[data-custom] .nav button:focus-visible {outline-color:currentColor}
+:root[data-custom] .bar {outline:1px solid var(--text)}
+:root[data-custom] .btn:not(.secondary,.danger,.good):focus-visible {outline:3px solid var(--text)}
+:root[data-custom] .brand {background:none;text-indent:0;color:inherit;height:auto;white-space:normal}
+:root[data-custom] .brand span {color:inherit}
+:root[data-custom] .status {border-color:currentColor}
+:root[data-custom] .nav button.active {color:var(--action-text);background:var(--control);box-shadow:inset 0 3px currentColor}
+:root[data-custom] .top {border-color:var(--control)}
+:root[data-custom] .card {border-top:2px solid var(--control)}
+:root[data-custom] .btn:not(.secondary,.danger,.good) {outline:1px solid var(--muted)}
+/* Preserve the full truck, including on narrow displays. */
+.login {max-width:1240px;margin:auto;min-height:calc(100svh - 56px);gap:5%;padding:28px}
+.login::before {
+  content:"Know your costs.\A Own your road.";white-space:pre-line;font-weight:900;
+  font-size:clamp(34px,4.2vw,56px);letter-spacing:-1.1px;line-height:1.08;color:white;
+  flex:1 1 0;max-width:680px;padding:24px 0 20%;
+  background:linear-gradient(transparent 87%,var(--ink)),var(--rig) center bottom / 100% auto no-repeat;
+}
+.loginbox {flex:none;padding:22px;box-shadow:0 14px 50px #0004}
+.loginbox h2 {font-size:22px; margin:12px 0 6px}
+.loginbox p {line-height:1.45;margin:6px 0 14px}
+.loginbox p:last-child {margin:16px 0 0;line-height:1.7}
+.loginbox .eyebrow {display:none}
+.loginbox .field input {font-size:16px}
+@media(max-width:900px) {
+  #login {flex-direction:column;justify-content:flex-start;padding:0 14px 24px;gap:14px}
+  #login::before {
+    width:min(calc(100% + 28px),548px);flex:none;box-sizing:border-box;
+    font-size:clamp(24px,6vw,32px);letter-spacing:-.5px;
+    padding:clamp(88px,29vw,159px) 18px 0;
+    background:linear-gradient(transparent 40%,var(--ink) 62%),var(--rig) center top/100% auto no-repeat;
+  }
+  .loginbox {width:min(100%,520px);padding:18px;border-radius:16px}
+}
+#language-bar .choose-colours,#language-bar #tc-language {
+  min-height:44px;padding:6px 11px;border-radius:9px;
+  border:1px solid var(--line);color:var(--text);background:var(--panel);font:inherit
+}
+.choose-colours {display:inline-flex;align-items:center;gap:9px}
+#content .choose-colours {width:100%;justify-content:center;margin-bottom:14px}
+#language-bar .choose-colours {margin-left:8px}
+.choose-colours i,#schemes i {display:inline-block;border:1px solid #ffffff80;flex-shrink:0;
+  width:19px;height:19px;border-radius:50%;background:linear-gradient(120deg,var(--header) 48%,var(--control) 49%)}
+@media(max-width:440px) {#language-caption {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #language-bar .choose-colours {margin-left:0}
+  #language-bar #tc-language {max-width:46%;padding-inline:6px}
+}
+#colour-dialog {width:min(420px,calc(100% - 24px));max-height:85dvh;
+  color:var(--text);background:var(--navy);border:1px solid var(--line);
+  padding:18px;border-radius:20px;box-shadow:0 20px 80px #0009;overscroll-behavior:contain}
+#colour-dialog::backdrop {background:rgba(0,6,16,.78)}
+#colour-dialog h2 {font-size:21px;margin:0}
+#colour-dialog .close {min-width:44px;min-height:44px}
+#schemes {display:grid;gap:8px;margin:10px 0 16px}
+#schemes button:not([hidden]) {display:flex;align-items:center;gap:12px;min-height:56px;
+  font-weight:700;font-size:14px;text-align:left;
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  color:var(--text);background:var(--panel)}
+#schemes button[aria-pressed="true"] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#schemes [aria-pressed="true"]::after {content:"✓";margin-left:auto;color:var(--accent);font-size:18px}
+#schemes i {width:39px;height:24px;border-radius:6px}
+#schemes [data-choice=blue] i {background:linear-gradient(115deg,#021128 38%,#2486ee 39% 69%,#ccdaed 70%)}
+#schemes [data-choice=gold] i {background:linear-gradient(115deg,#090806 38%,#ffcf61 39% 69%,#ddd 70%)}
+#schemes [data-choice=red] i {background:linear-gradient(115deg,#080809 38%,#f52332 39% 69%,white 70%)}
+#schemes [data-choice=custom] i {background:linear-gradient(115deg,var(--custom-base) 50%,var(--custom-accent) 51%)}
+#colour-designer {border-top:1px solid var(--line);padding:6px 0}
+#colour-designer summary {font-weight:750;color:var(--accent);cursor:pointer;padding:12px 0}
+#colour-designer label {font-size:14px;font-weight:600}
+#colour-designer input {display:block;margin-top:5px;width:100%;height:46px;cursor:pointer;
+  background:var(--panel);padding:3px;border-radius:8px;border:1px solid var(--muted)}
+#colour-sample {margin-top:14px;padding:12px;display:flex;align-items:center;gap:10px;
+  justify-content:space-between;border:1px solid var(--line);border-radius:10px;font-size:14px}
+#colour-sample span {padding:9px 12px;border-radius:8px;font-weight:700;outline:1px solid}
+#colour-dialog p {line-height:1.5;font-size:13px}
+#review-colours,#colour-dialog>form .btn {display:block;width:100%;text-align:center;text-decoration:none;margin:8px 0 0}

@@ -8,7 +8,7 @@ for (const file of ['index.html', 'app.html', 'landing.html']) {
     else new vm.Script(source, { filename: `${file}:inline-script-${index + 1}` });
   }
 }
-for (const file of ['cloud-auth.js', 'home-route.js', 'home.js', 'sw.js']) {
+for (const file of ['cloud-auth.js', 'home-route.js', 'home.js', 'sw.js', 'assets/app-colours.js', 'assets/languages.js']) {
   new vm.Script(await readFile(new URL('../' + file, import.meta.url), 'utf8'), { filename: file });
 }
 console.log('Syntax OK: homepage, app, legacy route, authentication and service worker');

@@ -74,6 +74,8 @@ if (Capacitor.isNativePlatform()) {
   if (Capacitor.getPlatform() === 'android') {
     App.addListener('backButton', ({canGoBack}) => {
       if (mobile.writer?.pending) return;
+      const colours = document.querySelector('#colour-dialog[open]');
+      if (colours) return colours.close();
       if (document.querySelector('#modal.open')) return window.closeModal();
       if (document.querySelector('#fleetBody')) return window.go('more');
       if (document.querySelector('#app:not(.hidden) .nav button.active:not([data-tab="home"])')) return window.go('home');

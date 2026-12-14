@@ -1,5 +1,7 @@
-const CACHE_NAME = 'truckingcostr-au-shell-v24';
-const APP_SHELL = ['./', './index.html', './app.html', './home-route.js', './home.js', './cloud-auth.js?v=20261214-2', './fleet.js', './manifest.webmanifest', './privacy.html', './terms.html', './delete-account.html', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE_NAME = 'truckingcostr-au-shell-v25';
+const APP_SHELL = ['./', './index.html', './app.html', './home-route.js', './home.js', './cloud-auth.js?v=20261214-4', './fleet.js?v=20261214-3',
+  './assets/languages.js?v=20261214-4', './assets/road-palettes.css', './assets/app-colours.css',
+  './assets/app-colours.js', './assets/road-colours.css?v=2', './manifest.webmanifest', './privacy.html', './terms.html', './delete-account.html', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
@@ -13,7 +15,7 @@ self.addEventListener('fetch', event => {
   // Public homepage should never be substituted by a stale cached app shell.
   if (event.request.mode === 'navigate' && (url.pathname === '/' || url.pathname.endsWith('/index.html'))) return;
   // Never persist authentication callback query parameters.
-  if (url.search && !(url.pathname.endsWith('/cloud-auth.js') && url.search === '?v=20261214-2')) return;
+  if (url.search && !APP_SHELL.some(path => new URL(path, self.registration.scope).href === url.href)) return;
   event.respondWith((async () => {
     try {
       const response = await fetch(event.request);

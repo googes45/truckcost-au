@@ -6,7 +6,9 @@ const webDir = resolve(root, 'www');
 const files = [
   'app.html',
   'assets/languages.js',
-  'assets/sunset-truck.webp',
+  'assets/road-palettes.css',
+  'assets/app-colours.css',
+  'assets/app-colours.js',
   'cloud-auth.js',
   'fleet.js',
   'privacy.html',

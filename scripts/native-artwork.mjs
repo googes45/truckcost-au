@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 const master = 'assets/approved-branding.webp';
-const navy = '#051d38';
+const navy = '#021128';
 const regions = {
   ios: { left: 13, top: 495, width: 126, height: 122 },
   android: { left: 163, top: 495, width: 129, height: 122 }

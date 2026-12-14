@@ -2,6 +2,14 @@
 (() => {
 'use strict';
 const messages = {
+ "Colours": ["रंग","ਰੰਗ"],
+ "Custom colours": ["अपने रंग चुनें","ਆਪਣੇ ਰੰਗ ਚੁਣੋ"],
+ "My custom colours": ["मेरे रंग","ਮੇਰੇ ਰੰਗ"],
+ "Review colours": ["रंगों की जाँच करें","ਰੰਗਾਂ ਦੀ ਜਾਂਚ ਕਰੋ"],
+ "Preview only. Sign in to load your saved custom colours.": ["सिर्फ़ पूर्वावलोकन। अपने सहेजे रंग देखने के लिए साइन इन करें।","ਸਿਰਫ਼ ਝਲਕ। ਆਪਣੇ ਸੰਭਾਲੇ ਰੰਗ ਲੋਡ ਕਰਨ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ।"],
+ "Preview only. No custom scheme is saved for this account.": ["सिर्फ़ पूर्वावलोकन। इस खाते में कोई कस्टम रंग योजना नहीं है।","ਸਿਰਫ਼ ਝਲਕ। ਇਸ ਖਾਤੇ ਵਿੱਚ ਕੋਈ ਕਸਟਮ ਰੰਗ ਨਹੀਂ ਸੰਭਾਲੇ ਗਏ।"],
+ "Could not load custom colours. Sign in again when online.": ["रंग लोड नहीं हुए। ऑनलाइन होने पर दोबारा साइन इन करें।","ਰੰਗ ਲੋਡ ਨਹੀਂ ਹੋਏ। ਆਨਲਾਈਨ ਹੋਣ 'ਤੇ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ।"],
+ "Colour changed for this session only.": ["रंग सिर्फ़ इस सत्र के लिए बदला है।","ਰੰਗ ਸਿਰਫ਼ ਇਸ ਸੈਸ਼ਨ ਲਈ ਬਦਲਿਆ ਹੈ।"],
  "Open local workspace": ["फ़ोन पर काम करें","ਫ਼ੋਨ ਉੱਤੇ ਕੰਮ ਕਰੋ"],
  "Try demo": ["डेमो आज़माएँ","ਡੈਮੋ ਅਜ਼ਮਾਓ"],
  "Works offline. Local records stay on this phone, separate from demo and cloud records.": ["बिना इंटरनेट काम करता है। लोकल रिकॉर्ड इस फ़ोन पर रहते हैं और डेमो व क्लाउड से अलग हैं।","ਇੰਟਰਨੈੱਟ ਤੋਂ ਬਿਨਾਂ ਕੰਮ ਕਰਦਾ ਹੈ। ਸਥਾਨਕ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਡੈਮੋ ਅਤੇ ਕਲਾਊਡ ਤੋਂ ਵੱਖ ਰਹਿੰਦੇ ਹਨ।"],
@@ -1316,7 +1324,7 @@ function translate(text){
 }
 function render(node){
  const el=node.parentElement;
- if(!el||!node.data.trim()||el.closest('script,style,textarea,pre,code,[translate=no],[contenteditable],#language-bar'))return;
+ if(!el||!node.data.trim()||el.closest('script,style,textarea,pre,code,[translate=no],[contenteditable],#language-bar label,#language-bar select'))return;
  if(app){
   if(el.matches('b,option[value]:not([data-tc-option]),p[style*="pre-wrap"],.item .small.muted')||el.closest('[data-record]'))return;
   if(el.tagName==='OPTION'&&!el.hasAttribute('value')){

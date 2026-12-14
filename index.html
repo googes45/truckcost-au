@@ -124,7 +124,7 @@ let scheme="blue";
 try{const saved=localStorage.getItem("tc-colour");if(["blue","gold","red"].includes(saved))scheme=saved}catch{}
 document.documentElement.dataset.scheme=scheme;
 </script>
-<link rel="stylesheet" href="assets/road-colours.css">
+<link rel="stylesheet" href="assets/road-colours.css?v=2">
 <style>
 .custom-colour{margin-top:12px;font-size:15px}
 .custom-colour summary{cursor:pointer;border:1px solid var(--blue);border-radius:8px;padding:9px 14px;width:fit-content;font-weight:700}
@@ -191,8 +191,17 @@ function previewColours(){
 previewColours();
 const colourPicker=document.getElementById("road-colour");
 colourPicker.value=scheme;
+function syncRoadColour(){
+ try{
+  const choice=localStorage.getItem("tc-colour");
+  if(["blue","gold","red"].includes(choice))scheme=choice;
+ }catch{}
+ document.documentElement.dataset.scheme=colourPicker.value=scheme;
+}
+window.addEventListener("pageshow",()=>setTimeout(syncRoadColour,0));
+window.addEventListener("storage",event=>{if(event.key==="tc-colour")syncRoadColour()});
 colourPicker.addEventListener("change",()=>{
- document.documentElement.dataset.scheme=colourPicker.value;
+ document.documentElement.dataset.scheme=scheme=colourPicker.value;
  try{localStorage.setItem("tc-colour",colourPicker.value)}catch{}
 });
 </script></div>

@@ -2,9 +2,18 @@ name: Android release bundle (unsigned validation)
 
 on:
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: Optional positive code for this validation build. Check availability in Play before signing.
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
+      - 'app.html'
+      - 'fleet.js'
+      - 'assets/**'
+      - 'package-lock.json'
       - 'index.html'
       - 'cloud-auth.js'
       - 'capacitor.config.json'
@@ -24,6 +33,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,7 +43,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Validate JavaScript and calculations
         run: |
           npm run check:syntax
@@ -48,8 +59,53 @@ jobs:
         run: |
           grep -q '"appId": "au.com.truckingcostr.app"' capacitor.config.json
           grep -q 'applicationId "au.com.truckingcostr.app"' android/app/build.gradle || grep -q "applicationId 'au.com.truckingcostr.app'" android/app/build.gradle
+      - name: Assign the candidate version to the generated Android project
+        env:
+          CANDIDATE_CODE: ${{ inputs.version_code || github.run_number }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, re
+          from pathlib import Path
+          code = os.environ['CANDIDATE_CODE']
+          if not re.fullmatch(r'[1-9][0-9]{0,9}',code) or int(code)>2100000000:
+              raise SystemExit('Invalid Android version code')
+          version = json.loads(Path('package.json').read_text())['version']
+          if not re.fullmatch(r'[0-9a-zA-Z._-]{1,64}',version):
+              raise SystemExit('Invalid version name')
+          p = Path('android/app/build.gradle')
+          source, changes = re.subn(r'(?m)^([ \t]*)versionCode\s+\d+[ \t]*$',lambda m:m[1]+'versionCode '+code,p.read_text())
+          source, names = re.subn(r"""(?m)^([ \t]*)versionName\s+["'][^"']+["'][ \t]*$""",lambda m:m[1]+'versionName "'+version+'"',source)
+          if (changes,names)!=(1,1): raise SystemExit('Review Android project template')
+          p.write_text(source)
+          with open(os.environ['GITHUB_ENV'],'a') as out:
+              print('CANDIDATE_CODE='+code,file=out)
+              print('CANDIDATE_NAME='+version,file=out)
+          print('Version',version,'code',code)
+          PYTHON
       - name: Assemble release bundle (unsigned)
         run: cd android && ./gradlew bundleRelease
+      - name: Verify release manifest and bundled app assets
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib,os,zipfile,xml.etree.ElementTree as xml
+          from pathlib import Path
+          build=Path('android/app/build')
+          candidates=list((build/'intermediates').glob('**/release/**/AndroidManifest.xml'))
+          attrs=[xml.parse(p).getroot().attrib for p in candidates]
+          ns='{http://schemas.android.com/apk/res/android}'
+          def matches(a):
+              return (a.get('package')=='au.com.truckingcostr.app'
+                  and a.get(ns+'versionCode')==os.environ['CANDIDATE_CODE']
+                  and a.get(ns+'versionName')==os.environ['CANDIDATE_NAME'])
+          assert any(map(matches,attrs)), 'No matching release manifest'
+          bundle=build/'outputs/bundle/release/app-release.aab'
+          with zipfile.ZipFile(bundle) as z:
+              assert z.testzip() is None
+              assert 'base/manifest/AndroidManifest.xml' in z.namelist()
+              for name in ['index.html','mobile.css','native-bridge.js','cloud-auth.js','fleet.js','supabase.js','privacy.html','delete-account.html']:
+                  assert z.read('base/assets/public/'+name)==(Path('www')/name).read_bytes(), name
+          print('Verified Android release manifest and installed assets. SHA-256',hashlib.sha256(bundle.read_bytes()).hexdigest())
+          PYTHON
       - name: Upload unsigned AAB for engineering validation
         uses: actions/upload-artifact@v4
         with:

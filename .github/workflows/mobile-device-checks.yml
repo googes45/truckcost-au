@@ -1,0 +1,154 @@
+name: Mobile device checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mobile-device-checks.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  apple:
+    name: Launch on iPhone and iPad simulators
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the simulator app without distribution credentials
+        run: |
+          set -eu
+          npm ci --no-audit --no-fund
+          npm run build:web
+          npx cap add ios
+          npx cap sync ios
+          node scripts/configure-native.mjs ios
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - name: Check both home screens with on-device text recognition
+        run: |
+          set -eu
+          mkdir -p checks
+          cat > "$RUNNER_TEMP/verify.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          request.usesLanguageCorrection = false
+          let handler = VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1]), options: [:])
+          try handler.perform([request])
+          let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator:" ").lowercased()
+          guard words.contains("try demo") && words.contains("local workspace") else { exit(1) }
+          print("PASS: demo and local workspace buttons rendered")
+          SWIFT
+          xcrun swiftc "$RUNNER_TEMP/verify.swift" -o "$RUNNER_TEMP/verify"
+          app=build/Build/Products/Debug-iphonesimulator/App.app
+          for family in iPhone iPad; do
+            udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;devices=json.load(sys.stdin)["devices"];print(next(d["udid"] for k in reversed(list(devices)) if ".iOS-" in k for d in devices[k] if d["name"].startswith(sys.argv[1]) and d["state"]=="Shutdown"))' "$family")
+            echo "Booting $family"
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" "$app"
+            xcrun simctl launch "$udid" au.com.truckingcostr.app
+            passed=no
+            for attempt in {1..12}; do
+              sleep 3
+              xcrun simctl io "$udid" screenshot "checks/$family.png"
+              if "$RUNNER_TEMP/verify" "checks/$family.png"; then passed=yes; break; fi
+            done
+            xcrun simctl shutdown "$udid"
+            test "$passed" = yes
+          done
+      - name: Keep empty simulator launch screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-launch-checks
+          path: checks/*.png
+          retention-days: 7
+          if-no-files-found: warn
+  android:
+    name: Launch offline and open the demo on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build a fresh debug APK
+        run: |
+          set -eu
+          npm ci --no-audit --no-fund
+          npm run build:web
+          npx cap add android
+          npx cap sync android
+          node scripts/configure-native.mjs android
+          cd android
+          ./gradlew --no-daemon assembleDebug
+      - name: Start a disposable Android emulator
+        run: |
+          set -eu
+          image='system-images;android-35;google_apis;x86_64'
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager "$image" emulator platform-tools
+          echo no | avdmanager create avd -n trucktest -k "$image" -d pixel_6
+          if [ -c /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          emulator @trucktest -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          if ! timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'; then tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+          adb shell input keyevent 82
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n au.com.truckingcostr.app/.MainActivity
+          mkdir -p checks
+          python3 - <<'PY'
+          import re, time, subprocess, pathlib, xml.etree.ElementTree as ET
+          def adb(*args):
+              return subprocess.check_output(['adb', *args], timeout=30)
+          def capture(name):
+              pathlib.Path('checks',name+'.png').write_bytes(adb('exec-out','screencap','-p'))
+          def find(label,name):
+              for _ in range(12):
+                  time.sleep(2)
+                  try:
+                      adb('shell','uiautomator','dump','/sdcard/check.xml')
+                      root=ET.fromstring(adb('exec-out','cat','/sdcard/check.xml'))
+                  except (ET.ParseError,subprocess.SubprocessError):
+                      continue
+                  for node in root.iter('node'):
+                      value=(node.get('text','')+' '+node.get('content-desc','')).lower()
+                      if label in value and node.get('package')=='au.com.truckingcostr.app':
+                          capture(name)
+                          print('PASS:',label,flush=True)
+                          return list(map(int,re.findall(r'\d+',node.attrib['bounds'])))
+              capture(name+'-failed')
+              raise RuntimeError('Did not find '+label)
+          def tap(bounds):
+              x,y,X,Y=bounds
+              adb('shell','input','tap',str((x+X)//2),str((y+Y)//2))
+          tap(find('try demo','start'))
+          find('saved job revenue','demo')
+          tap(find('jobs','dashboard'))
+          find('mackay','jobs')
+          adb('shell','input','keyevent','4')
+          find('saved job revenue','back')
+          PY
+      - name: Keep sample-only phone screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-launch-checks
+          path: checks/*.png
+          retention-days: 7
+          if-no-files-found: warn

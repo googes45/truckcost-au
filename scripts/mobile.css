@@ -42,3 +42,7 @@ body { padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0
 .tableline span { flex:1 0 40%; }
 .action-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0;}
 .action-row button {min-height:46px; padding:10px;}
+
+#saveWarning { background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:16px;width:min(90%,420px);padding:20px;margin:auto; }
+#saveWarning::backdrop {background:rgba(0,12,25,.8)}
+#saveWarning .btn {margin-block:4px;}

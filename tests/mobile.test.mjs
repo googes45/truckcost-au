@@ -90,3 +90,34 @@ test('denied GPS permission pauses instead of showing a false recording state',(
   env.resumeTrip();assert.equal(watches.length,2);assert.equal(state.activeTrip.status,'recording');
 });
 
+
+import { localWriter } from '../scripts/native-services.js';
+test('a full device retains its last save and warns until a successful retry',()=>{
+  const warnings=[], cache=new Map();
+  let full=false;
+  const writer=localWriter((key,raw)=>{
+    if(full)throw Error('quota');
+    cache.set(key,raw);
+  }, warning=>warnings.push(warning));
+  const data={jobs:['previous']};
+  assert.equal(writer.store('local',data),true);
+  full=true;data.jobs.push('current');
+  assert.equal(writer.store('local',data),false);
+  assert.equal(writer.store('local',data),false);
+  assert.equal(writer.pending,true);
+  assert.deepEqual(JSON.parse(cache.get('local')).jobs,['previous']);
+  assert.deepEqual(warnings,[true]);
+  full=false;
+  assert.equal(writer.store('local',data),true);
+  assert.equal(writer.pending,false);
+  assert.deepEqual(warnings,[true,false]);
+  assert.deepEqual(JSON.parse(cache.get('local')),data);
+});
+
+test('GPS does not start if the first device write pauses recording',()=>{
+  const {env,state,watches}=recorder();
+  env.save=()=>{state.activeTrip.status='paused';return false};
+  env.startTrip();
+  assert.equal(watches.length,0);
+  assert.equal(state.activeTrip.status,'paused');
+});

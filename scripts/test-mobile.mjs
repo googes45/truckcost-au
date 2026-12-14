@@ -60,6 +60,47 @@ try {
     await click('[onclick="saveJob()"]');
     await page.reload();await nav('jobs');
     await page.getByText('Local test load',{exact:true}).waitFor();
+    await nav('expenses');
+    await click('[onclick="receiptModal()"]');
+    const photo=resolve(root,'icons/icon-192.png');
+    await page.locator('#riCamera').setInputFiles(photo);
+    const preview=page.locator('#rpreview img');
+    await preview.waitFor();
+    await preview.evaluate(el=>el.decode());
+    await click('#rpreview button');
+    assert.equal(await preview.count(),0);
+    await page.locator('#ri').setInputFiles(photo);
+    await preview.waitFor();
+    await page.fill('#rs','Offline supplier');
+    await page.fill('#ra','110');
+    await page.fill('#rg','120');
+    await click('[onclick="saveReceiptExpense()"]');
+    assert.equal(await page.locator('#modal.open').count(),1);
+    await page.fill('#rg','10');
+    // Simulate a write failure in this isolated fixture without filling disk.
+    await page.evaluate(()=>{
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(key==='truckcost_au_device_v1_local')throw new DOMException('Full','QuotaExceededError');
+        write.call(this,key,value);
+      };
+      window.restoreTestStorage=()=>{Storage.prototype.setItem=write};
+    });
+    await click('[onclick="saveReceiptExpense()"]');
+    await page.locator('dialog#saveWarning[open]').waitFor();
+    assert.equal(await preview.count(),0);
+    const stored=()=>page.evaluate(()=>localStorage.getItem('truckcost_au_device_v1_local'));
+    assert.equal(JSON.parse(await stored()).expenses.length,0);
+    await page.evaluate(()=>window.restoreTestStorage());
+    await click('#saveWarning button:last-child');
+    assert.equal(await page.locator('#saveWarning').count(),0);
+    const snapshot=await stored(), rows=JSON.parse(snapshot).expenses;
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].gst,10);
+    assert.equal(rows[0].amount,110);
+    assert.doesNotMatch(snapshot,/blob:|data:image|icon-192.png/);
+    await page.reload();await nav('expenses');
+    await page.getByText(/Offline supplier/).first().waitFor();
     await nav('more');
     await click('[onclick="signOut()"]');
     await click('a[href="?device=demo"]');
@@ -71,7 +112,7 @@ try {
     assert.equal(await page.getByText('Owner-Driver subscription').count(),0);
     assert.deepEqual(failures,[]);
     assert.deepEqual(external,[]);
-    console.log(name, width+'x'+height, 'offline launch, six tabs, saved truck and job, demo isolation and billing checks passed');
+    console.log(name, width+'x'+height, 'offline launch, six tabs, truck, job, receipt, local save recovery, demo isolation and billing checks passed');
     await page.close();
   }
 } finally { await browser.close(); }

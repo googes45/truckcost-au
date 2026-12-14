@@ -98,3 +98,22 @@ export function createExports({ files, share, cache, utf8, now = Date.now }) {
   }
   return { send, prune };
 }
+
+// A quota failure must not look like a completed save. Keep the current records
+// in memory and leave the previous durable copy untouched until retry succeeds.
+export function localWriter(write, report) {
+  let pending = false;
+  return {
+    get pending() { return pending; },
+    store(key, state) {
+      try {
+        write(key, JSON.stringify(state));
+      } catch {
+        if (!pending) { pending = true; report(true); }
+        return false;
+      }
+      if (pending) { pending = false; report(false); }
+      return true;
+    }
+  };
+}

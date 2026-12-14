@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 import { Geolocation } from '@capacitor/geolocation';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { deviceMode, callbackSuffix, connectLocation, createExports } from './native-services.js';
+import { deviceMode, callbackSuffix, connectLocation, createExports, localWriter } from './native-services.js';
 
 // This bridge is bundled only in the installed app. Default to no web billing
 // even during startup, before a native plugin responds.
@@ -18,6 +18,26 @@ const mobile = window.TruckingCostrNative = {
     catch { window.toast('Export cancelled or unavailable. Your records are unchanged.'); }
   }
 };
+if (mode) {
+  mobile.writer = localWriter((key,value) => localStorage.setItem(key,value), failed => {
+    if (!failed) {
+      document.getElementById('saveWarning')?.remove();
+      return;
+    }
+    const warning = document.createElement('dialog');
+    warning.id = 'saveWarning';
+    warning.innerHTML = '<h2>Changes haven’t been saved</h2><p>Keep the app open. Export a backup now, then free up phone storage and retry. Your last successful save is unchanged.</p><button class="btn secondary">Export backup</button> <button class="btn">Retry save</button>';
+    warning.addEventListener('cancel', event => event.preventDefault());
+    const [backup,retry] = warning.querySelectorAll('button');
+    backup.onclick = () => window.exportData();
+    retry.onclick = () => {
+      if (window.save()) window.toast('Saved on this phone');
+      else retry.textContent = 'Couldn’t save. Try again';
+    };
+    document.body.append(warning);
+    warning.showModal();
+  });
+}
 const exports = createExports({files: Filesystem, share: Share, cache: Directory.Cache, utf8: Encoding.UTF8});
 
 if (Capacitor.isNativePlatform()) {
@@ -35,7 +55,7 @@ if (Capacitor.isNativePlatform()) {
   let opening = false;
   async function openLink(raw, launch = false) {
     const suffix = callbackSuffix(raw);
-    if (!suffix || opening) return;
+    if (!suffix || opening || mobile.writer?.pending) return;
     opening = true;
     try {
       const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(suffix));
@@ -53,6 +73,7 @@ if (Capacitor.isNativePlatform()) {
   App.getLaunchUrl().then(result => { if (result?.url) return openLink(result.url, true); }).catch(() => {});
   if (Capacitor.getPlatform() === 'android') {
     App.addListener('backButton', ({canGoBack}) => {
+      if (mobile.writer?.pending) return;
       if (document.querySelector('#modal.open')) return window.closeModal();
       if (document.querySelector('#fleetBody')) return window.go('more');
       if (document.querySelector('#app:not(.hidden) .nav button.active:not([data-tab="home"])')) return window.go('home');

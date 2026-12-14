@@ -4,11 +4,9 @@ The development work that can be completed through the connected GitHub and Supa
 
 ## One-time owner actions
 
-1. **Supabase Auth callback allow-list**
-   - Open Supabase Dashboard → Authentication → URL Configuration.
-   - Keep the existing GitHub Pages redirect.
-   - Add this exact Redirect URL: `truckingcostrau://auth/callback`.
-   - Save the change. This is needed for native email confirmation and password reset.
+1. **Supabase Auth callback**
+   - The mobile return URL `truckingcostrau://auth/callback` was present in the Supabase allow-list on 14 December 2026.
+   - Email delivery and the return to each installed build still need a live check. Keep email verification enabled.
 
 2. **Apple App Store Connect**
    - Create the app record using bundle ID `au.com.truckingcostr.app` (subject to availability).
@@ -17,9 +15,9 @@ The development work that can be completed through the connected GitHub and Supa
    - The current iOS CI output is an unsigned simulator build, not an App Store archive. A signed archive requires Apple distribution signing/provisioning through the owner's account.
 
 3. **Google Play Console**
-   - Create the app record using application ID `au.com.truckingcostr.app` (subject to availability).
-   - Complete the app content, data safety, account deletion URL and store listing.
-   - The current Android CI output is a debug APK, not a signed release AAB. A production AAB needs Play App Signing / upload-key setup through the owner's account.
+   - Use the existing TruckingCostr AU record. Check the expected package and upload certificate against the signed bundle before upload.
+   - The listing, business category, support details and privacy link are in draft. Remaining setup covers sign-in details, content rating, audience, data safety, financial features, trader status and price. Verify the public privacy and deletion pages match the final mobile data flows.
+   - CI produces a debug APK and unsigned validation bundle. The signed beta workflow needs the original upload key and a fresh version code. Keep secrets out of source control. The Play dashboard shows a minimum of 12 testers for 14 days of closed testing before applying for production access.
 
 4. **Physical-device checks**
    - Install the debug APK on a supported Android phone and test sign-up, confirmation link, sign-in, password reset, account deletion, GPS permission, trip recording, export/restore and app resume.

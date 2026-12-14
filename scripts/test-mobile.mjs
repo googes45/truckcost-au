@@ -99,7 +99,12 @@ try {
     assert.equal(rows[0].gst,10);
     assert.equal(rows[0].amount,110);
     assert.doesNotMatch(snapshot,/blob:|data:image|icon-192.png/);
-    await page.reload();await nav('expenses');
+    await page.reload();await nav('jobs');
+    await page.getByText(/Excluded until you record distance/).first().waitFor();
+    await click('[onclick="jobModal()"]');
+    assert.match(await page.locator('#jcostdetail').innerText(),/excluded until you record distance/);
+    await click('#modal .close');
+    await nav('expenses');
     await page.getByText(/Offline supplier/).first().waitFor();
     await nav('more');
     await click('[onclick="signOut()"]');

@@ -121,3 +121,36 @@ test('GPS does not start if the first device write pauses recording',()=>{
   assert.equal(watches.length,0);
   assert.equal(state.activeTrip.status,'paused');
 });
+
+function costFixture(distance) {
+  const source=readFileSync(new URL('../app.html',import.meta.url),'utf8');
+  const row={name:'Test load',vehicleId:1,date:'2026-12-08',distance:100,revenue:400,fuel:2,fuelPrice:2,tolls:10,other:0,driver:20};
+  const state={vehicles:[{name:'Rig',id:1,odo:5000+distance,initialOdo:5000}],jobs:[row],
+    expenses:[{date:row.date,vehicleId:1,amount:500,category:'Repairs'}],maintenance:[]};
+  const ctx={state,num:Number,document:{getElementById:id=>({value:({reportFrom:'2026-12-01',reportTo:'2026-12-31'})[id]})},
+    installed:{isNative:true,exportFile:(_,csv)=>csv}};
+  for(const name of ['veh','recordedKm','annualFixed','fuelIntervalStats','jobFuel','vehicleNonFuelCostPerKm','jobCostBreakdown','reportData','exportReportCsv']){
+    const line=source.split('\n').find(l=>l.startsWith('function '+name+'('));
+    vm.runInNewContext(line,ctx);
+  }
+  return {ctx,state,row};
+}
+test('a truck with no distance does not allocate all expenses to every kilometre',()=>{
+  const {ctx,row}=costFixture(0);
+  const b=ctx.jobCostBreakdown(row);
+  assert.equal(b.hasDistance,false);
+  assert.equal(b.overhead,0);
+  assert.equal(b.profit,270);
+  assert.equal(ctx.reportData().jobProfit,270);
+});
+test('measured fill costs and odometer-based overhead agree on jobs, totals and export',()=>{
+  const {ctx,row,state}=costFixture(1000);
+  for(const [odo,amount] of [[5000,80],[6000,600]]){
+    state.expenses.push({vehicleId:1,date:row.date,category:'Fuel',odo,litres:amount/2,amount,fullTank:true});
+  }
+  const b=ctx.jobCostBreakdown(row),r=ctx.reportData();
+  assert.equal(b.fuel,60);assert.equal(b.overhead,50);
+  assert.equal(b.total,140);assert.equal(b.profit,260);
+  assert.equal(r.jobProfit,b.profit);assert.equal(r.trucks[0].jobCosts,b.total);
+  assert.match(ctx.exportReportCsv(),/"Test load","400","140.00","260.00"/);
+});

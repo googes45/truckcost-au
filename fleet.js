@@ -60,7 +60,32 @@
    }
   }catch{box.hidden=false;box.textContent='Invitations unavailable. Check that your account email is verified.'}
  }
-async function billingPanel(fleet,trucks){
+// The return URL is only a navigation hint. Only the backend can enable jobs.
+ const checkoutKey='tc-fleet-checkout';
+ let returnRoute=!window.TruckingCostrNative?.isNative && typeof location!=='undefined' && !location.hash ? location.search : '';
+ let checkingFleet=null;
+ function checkoutReturn(owned){
+   if(!['?fleet=return','?fleet=cancel'].includes(returnRoute))return;
+   const success=returnRoute==='?fleet=return';
+   returnRoute='';
+   let choice;
+   try{
+     const saved=JSON.parse(sessionStorage.getItem(checkoutKey));
+     if(saved?.until>Date.now())choice=owned.find(f=>f.id===saved.fleet);
+     sessionStorage.removeItem(checkoutKey);
+   }catch{}
+   if(!success){msg('Checkout closed. Open your fleet to review its subscription.');return}
+   if(!choice && owned.length===1)choice=owned[0];
+   if(!choice){msg('Open the fleet you paid for to check its subscription. Do not pay again.');return}
+   checkingFleet=choice.id;
+   return window.fleetOpen(choice.id);
+ }
+ async function fleetStatus(fleet,trucks){
+   const {data,error}=await client.functions.invoke('fleet-billing',{body:{action:'status',fleet,trucks}});
+   if(error || !data || typeof data.state!=='string')throw Error('Billing status unavailable');
+   return data;
+ }
+ async function billingPanel(fleet,trucks,state){
  if(mobile)return;
  const box=document.getElementById('fleetBilling');
  if(!box)return;
@@ -70,8 +95,18 @@ async function billingPanel(fleet,trucks){
    return data;
  };
  try{
-   const state=await call('status');
+   if(!state)throw Error('Missing billing status');
    if(!box.isConnected)return;
+   if(checkingFleet===fleet && ['inactive','pending','incomplete'].includes(state.state)){
+     box.textContent='Payment has not been confirmed yet. Do not pay again. ';
+     const check=document.createElement('button');
+     check.className='btn secondary';
+     check.textContent='Check subscription status';
+     check.onclick=()=>window.fleetOpen(fleet);
+     box.append(check);
+     return;
+   }
+   if(checkingFleet===fleet)checkingFleet=null;
    if(state.state!=='inactive'){
      const atLimit=state.state==='active' && trucks>=state.trucks;
      const requested=atLimit?Math.max(trucks,state.trucks+1):trucks;
@@ -99,38 +134,50 @@ async function billingPanel(fleet,trucks){
      button.disabled=true;
      try{
        const {url}=await call('checkout');
-       if(new URL(url).origin!=='https://checkout.stripe.com')throw Error();
+       const target=new URL(url);
+       if(target.origin!=='https://checkout.stripe.com'||target.username||target.password)throw Error();
+       try{ sessionStorage.setItem(checkoutKey,JSON.stringify({fleet,until:Date.now()+86400000})); }catch{}
        location.assign(url);
-     }catch{box.textContent='Checkout unavailable. Reopen your fleet to check billing or request a quote.'}
+     }catch{box.textContent='Checkout unavailable. Reopen your fleet to check your subscription.'}
    };
    box.append(button);
- }catch{box.textContent='Billing status unavailable. Request a quote below.'}
+ }catch{box.textContent='Billing status unavailable. Reopen your fleet to check before paying.'}
 }
  function estimate(count){
   if(mobile)return '';
   const total=count>100?'Custom quote required':count?'A$'+(count*14).toFixed(2)+' + GST (A$'+(count*15.4).toFixed(2)+' incl. GST) per month':'Register a truck to see your estimate.';
-  return '<div class="card"><b>Fleet estimate · '+count+' trucks</b><p>'+total+'</p><p class="small muted">Devices and connectivity quoted separately.</p><div id="fleetBilling" aria-live="polite">Checking subscription…</div><a class="btn secondary" href="mailto:jeemswelding2@gmail.com?subject=Fleet%20quote&body=Please%20quote%20for%20'+count+'%20trucks.">Request a quote</a></div>';
+  return '<div class="card"><b>Fleet estimate · '+count+' trucks</b><p>'+total+'</p><p class="small muted">Devices and connectivity quoted separately.</p><div id="fleetBilling" aria-live="polite">Checking subscription…</div></div>';
  }
  window.fleetPage=async()=>{
   go('more');const c=el();c.innerHTML='<div class="hero"><div class="eyebrow">Fleet accounts · beta</div><h1>Fleet HQ</h1><p class="muted">Owners can manage trucks and jobs. Existing members can view them. Personal jobs stay private. Verified accounts can join by invitation.'+(mobile?'':' Fleet owners can review subscription options under View trucks and jobs.')+'</p></div><div id="fleetMessage" class="small muted">Loading fleets…</div><div id="fleetBody"></div><div class="actions"><button class="btn secondary" onclick="go(\'more\')">Back to More</button></div>';
   try{const u=await user();current=u.id;const {data,error}=await client.from('fleets').select('id,name,owner_id').order('created_at',{ascending:false});if(error)throw error;
   const owned=data.filter(f=>f.owner_id===u.id);
   document.getElementById('fleetBody').innerHTML='<div id="fleetAccess" class="card" hidden></div><div class="card"><b>Create your fleet</b><p class="small muted">Use your registered company or trading name. Fleet names are not verified.</p><div class="field"><label>Fleet name</label><input id="newFleetName" maxlength="120" placeholder="Your transport business"></div><button class="btn" onclick="fleetCreate()">＋ Create fleet</button></div>'+(data.length?data.map(f=>'<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">'+(f.owner_id===u.id?'Owner':'Member')+'</p><button class="btn secondary" onclick="fleetOpen(\''+f.id+'\')">View trucks and jobs</button></div>').join(''):'<p class="muted">No fleet accounts yet.</p>')+'<p class="small muted">Beta: this register does not change your existing personal jobs or automatically include trucks from My Trucks.</p>';
-  accessPanel();
   msg(owned.length+' fleet account(s) owned by you.');
+  const returning=checkoutReturn(owned);
+  if(returning)return await returning;
+  accessPanel();
   }catch(e){msg(e.message)}
  };
  window.fleetCreate=async()=>{try{const u=await user();const name=document.getElementById('newFleetName')?.value.trim();if(!name||name.length<2)throw Error('Enter a fleet name of at least 2 characters.');const {error}=await client.from('fleets').insert({owner_id:u.id,name});if(error)throw error;await fleetPage()}catch(e){msg(e.message)}};
  window.fleetOpen=async id=>{try{const u=await user();const {data:f,error:fe}=await client.from('fleets').select('id,name,owner_id').eq('id',id).single();if(fe)throw fe;const {data:v,error:ve}=await client.from('fleet_vehicles').select('id,registration,label').eq('fleet_id',id).order('created_at',{ascending:false});if(ve)throw ve;
+ // Sync any Stripe payment before reading the database access decision.
+ const view=document.getElementById('fleetBody');
+ let billingState;
+ if(!window.TruckingCostrNative?.isNative && f.owner_id===u.id){
+   try{billingState=await fleetStatus(id,v.length)}catch{billingState=null}
+ }
+ if(!view?.isConnected || current!==u.id)return;
  const {data:plan,error:planError}=await client.rpc('fleet_access_v1',{fid:id});
  if(planError||!plan)throw Error('Cannot confirm fleet access. Reopen Fleet HQ.');
  const allowed=plan==='owner'||plan==='covered';
  const canEdit=f.owner_id===u.id;const {data:jobs,error:je}=await client.from('fleet_jobs').select('id,title,status,notes').eq('fleet_id',id).order('created_at',{ascending:false});if(je)throw je;
- document.getElementById('fleetBody').innerHTML='<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">Fleet truck register</p>'+(canEdit?'<div class="field"><label>Registration</label><input id="fleetRego" maxlength="30" placeholder="Truck rego"></div><div class="field"><label>Truck description</label><input id="fleetLabel" maxlength="120" placeholder="Optional description"></div><button class="btn" onclick="fleetAddVehicle(\''+id+'\')">＋ Register truck</button>':'')+'</div>'+(canEdit?estimate(v.length)+'<div id="fleetAccess" class="card"></div>':'')+(v.length?v.map(x=>'<div class="card"><b>'+escape(x.registration)+'</b><p class="small muted">'+escape(x.label)+'</p></div>').join(''):'<p class="muted">No trucks registered to this fleet yet.</p>')+(allowed?'<div class="section-title">Fleet jobs · beta</div>'+(canEdit?'<div class="card"><div class="field"><label>Job title</label><input id="fleetJobTitle" maxlength="160" placeholder="e.g. Brisbane to Toowoomba"></div><div class="field"><label>Notes</label><input id="fleetJobNotes" maxlength="1000" placeholder="Optional job notes"></div><button class="btn" onclick="fleetAddJob(\''+id+'\')">＋ Add fleet job</button></div>':'')+(jobs.length?jobs.map(j=>'<div class="card"><b>'+escape(j.title)+'</b><p class="small muted">'+escape(statusNames[j.status] || j.status)+(j.notes?' · '+escape(j.notes):'')+'</p>'+jobControl(j,canEdit)+'</div>').join(''):'<p class="muted">No shared fleet jobs yet.</p>'):'<p class="card">'+(canEdit?'Jobs and team access require a current subscription covering all registered trucks.':'Contact the fleet owner to restore access to trucks and jobs.')+'</p>')+'<button class="btn secondary" onclick="fleetPage()">All fleets</button>';
+ if(!view.isConnected || current!==u.id)return;
+ view.innerHTML='<div class="card"><b>'+escape(f.name)+'</b><p class="small muted">Fleet truck register</p>'+(canEdit?'<div class="field"><label>Registration</label><input id="fleetRego" maxlength="30" placeholder="Truck rego"></div><div class="field"><label>Truck description</label><input id="fleetLabel" maxlength="120" placeholder="Optional description"></div><button class="btn" onclick="fleetAddVehicle(\''+id+'\')">＋ Register truck</button>':'')+'</div>'+(canEdit?estimate(v.length)+'<div id="fleetAccess" class="card"></div>':'')+(v.length?v.map(x=>'<div class="card"><b>'+escape(x.registration)+'</b><p class="small muted">'+escape(x.label)+'</p></div>').join(''):'<p class="muted">No trucks registered to this fleet yet.</p>')+(allowed?'<div class="section-title">Fleet jobs · beta</div>'+(canEdit?'<div class="card"><div class="field"><label>Job title</label><input id="fleetJobTitle" maxlength="160" placeholder="e.g. Brisbane to Toowoomba"></div><div class="field"><label>Notes</label><input id="fleetJobNotes" maxlength="1000" placeholder="Optional job notes"></div><button class="btn" onclick="fleetAddJob(\''+id+'\')">＋ Add fleet job</button></div>':'')+(jobs.length?jobs.map(j=>'<div class="card"><b>'+escape(j.title)+'</b><p class="small muted">'+escape(statusNames[j.status] || j.status)+(j.notes?' · '+escape(j.notes):'')+'</p>'+jobControl(j,canEdit)+'</div>').join(''):'<p class="muted">No shared fleet jobs yet.</p>'):'<p class="card">'+(canEdit?'Jobs and team access require a current subscription covering all registered trucks.':'Contact the fleet owner to restore access to trucks and jobs.')+'</p>')+'<button class="btn secondary" onclick="fleetPage()">All fleets</button>';
  if(canEdit){
    accessPanel(id,allowed);
    if(!mobile && plan==='owner')document.getElementById('fleetBilling').textContent='Unrestricted owner access. No subscription required.';
-   else billingPanel(id,v.length);
+   else billingPanel(id,v.length,billingState);
  }
  if(canEdit) document.querySelectorAll('#fleetBody [data-job-status]').forEach(select=>{
   select.onchange=async()=>{

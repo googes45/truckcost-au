@@ -39,6 +39,20 @@ try {
     await page.goto('https://mobile.invalid/');
     await page.locator('#cloudSignIn').waitFor();
     await capture('welcome');
+    // Use only bundled catalogues, with a persisted RTL choice across reloads.
+    const language = async code => {
+      await page.selectOption('#tc-language',code);
+      await page.waitForFunction(c => document.documentElement.lang.split('-')[0] === c,code);
+    };
+    assert.equal(await page.locator('#tc-language option').count(),27);
+    await language('es');
+    assert.equal(await page.locator('#cloudSignIn').innerText(),'Iniciar sesión');
+    await language('ar');
+    await page.reload();
+    await page.locator('html[lang="ar"][dir="rtl"] #cloudSignIn').waitFor();
+    await capture('welcome-ar');
+    await language('en');
+    assert.equal(await page.locator('#cloudSignIn').innerText(),'Sign in');
     const scheme = () => page.locator('html').getAttribute('data-scheme');
     assert.equal(await scheme(),'blue');
     await click('#language-bar .choose-colours');
@@ -87,6 +101,12 @@ try {
     await nav('jobs');
     await click('[onclick="jobModal()"]');
     await page.fill('#jn','Local test load');
+    const profit = await page.locator('#jp').innerText();
+    await language('zh');
+    assert.equal(await page.locator('#jn').inputValue(),'Local test load');
+    assert.equal(await page.locator('#jp').innerText(),profit);
+    assert.doesNotMatch(await page.locator('#jm').innerText(),/true-cost margin/);
+    await language('en');
     await click('[onclick="saveJob()"]');
     await page.reload();await nav('jobs');
     await page.getByText('Local test load',{exact:true}).waitFor();

@@ -143,19 +143,40 @@ document.documentElement.dataset.scheme=scheme;
 #language-bar{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ink,#081225);color:#fff;padding:5px 10px;border-bottom:1px solid var(--line,#304966);font:600 14px/1.5 system-ui,sans-serif}
 #language-bar label{margin:0;color:inherit;font:inherit;display:inline}
 #tc-language{display:inline-block;width:auto;max-width:60%;color:white;background:var(--panel,#142b49);font:inherit;margin:0;border:1px solid #7890ab;border-radius:7px;padding:6px 10px;min-height:36px}
-html:not([lang="en-AU"]) :is(h1,h2,h3,.eyebrow,.btn,.button,.nav button,.links a){letter-spacing:normal;line-height:1.45;overflow-wrap:anywhere}
-html:not([lang="en-AU"]) .nav{grid-template-columns:repeat(6,minmax(0,1fr))}
-html:not([lang="en-AU"]) .nav button{padding-inline:2px;font-size:12px}
-html:not([lang="en-AU"]) .app{padding-bottom:116px}
-html:not([lang="en-AU"]) .hero h1{font-size:clamp(29px,3.2vw,48px)}
-html:not([lang="en-AU"]) .actions{flex-wrap:wrap}
-html:not([lang="en-AU"]) .card{min-width:0;overflow-wrap:anywhere}
-@media(min-width:801px){html:not([lang="en-AU"]) header nav.wrap{height:auto;min-height:72px;flex-wrap:wrap;padding-block:8px}html:not([lang="en-AU"]) header .links{flex-wrap:wrap;justify-content:center;flex:1}}
 </style>
-<script defer src="assets/languages.js?v=20261214-2"></script>
+<link rel="stylesheet" href="assets/languages.css?v=20261219-1">
+<script defer src="assets/languages.js?v=20261219-1"></script>
 </head>
 <body>
-<div id="language-bar" translate="no"><label for="tc-language"><span aria-hidden="true">🌐</span> <span id="language-caption">Language</span></label><select autocomplete="off" id="tc-language" aria-label="Language / भाषा / ਭਾਸ਼ਾ"><option value="en" lang="en-AU">English (AU)</option><option value="hi" lang="hi">हिन्दी</option><option value="pa" lang="pa-Guru">ਪੰਜਾਬੀ</option></select></div>
+<div id="language-bar" translate="no"><label for="tc-language"><span aria-hidden="true">🌐</span> <span id="language-caption">Language</span></label><select autocomplete="off" id="tc-language" aria-labelledby="language-caption">
+    <option value="en" lang="en-AU" dir="ltr">English (AU)</option>
+    <option value="ar" lang="ar" dir="rtl">العربية</option>
+    <option value="bn" lang="bn" dir="ltr">বাংলা</option>
+    <option value="zh" lang="zh-Hans" dir="ltr">简体中文</option>
+    <option value="fil" lang="fil" dir="ltr">Filipino</option>
+    <option value="fr" lang="fr" dir="ltr">Français</option>
+    <option value="de" lang="de" dir="ltr">Deutsch</option>
+    <option value="el" lang="el" dir="ltr">Ελληνικά</option>
+    <option value="gu" lang="gu" dir="ltr">ગુજરાતી</option>
+    <option value="hi" lang="hi" dir="ltr">हिन्दी</option>
+    <option value="id" lang="id" dir="ltr">Bahasa Indonesia</option>
+    <option value="it" lang="it" dir="ltr">Italiano</option>
+    <option value="mi" lang="mi" dir="ltr">Te reo Māori</option>
+    <option value="ne" lang="ne" dir="ltr">नेपाली</option>
+    <option value="pl" lang="pl" dir="ltr">Polski</option>
+    <option value="pt" lang="pt-BR" dir="ltr">Português</option>
+    <option value="pa" lang="pa-Guru" dir="ltr">ਪੰਜਾਬੀ</option>
+    <option value="ru" lang="ru" dir="ltr">Русский</option>
+    <option value="sm" lang="sm" dir="ltr">Gagana Sāmoa</option>
+    <option value="si" lang="si" dir="ltr">සිංහල</option>
+    <option value="es" lang="es" dir="ltr">Español</option>
+    <option value="ta" lang="ta" dir="ltr">தமிழ்</option>
+    <option value="te" lang="te" dir="ltr">తెలుగు</option>
+    <option value="th" lang="th" dir="ltr">ไทย</option>
+    <option value="to" lang="to" dir="ltr">Lea faka-Tonga</option>
+    <option value="ur" lang="ur" dir="rtl">اردو</option>
+    <option value="vi" lang="vi" dir="ltr">Tiếng Việt</option>
+  </select></div>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header><nav class="wrap"><a class="brand brand-art" href="./" aria-label="TruckingCostr AU home"><span class="sr-only">TruckingCostr AU</span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-links">Menu</button><div class="links" id="site-links"><a href="#features">Features</a><a href="#fleet">Fleet HQ</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#status">Release status</a></div><a class="button" href="./app.html">Open app</a></nav></header>
 <main id="main-content">

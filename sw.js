@@ -1,6 +1,8 @@
-const CACHE_NAME = 'truckingcostr-au-shell-v25';
+const CACHE_NAME = 'truckingcostr-au-shell-v26';
+const LOCALES = ["ar", "bn", "zh", "fil", "fr", "de", "el", "gu", "hi", "id", "it", "mi", "ne", "pl", "pt", "pa", "ru", "sm", "si", "es", "ta", "te", "th", "to", "ur", "vi"];
 const APP_SHELL = ['./', './index.html', './app.html', './home-route.js', './home.js', './cloud-auth.js?v=20261214-4', './fleet.js?v=20261214-3',
-  './assets/languages.js?v=20261214-4', './assets/road-palettes.css', './assets/app-colours.css',
+  './assets/languages.js?v=20261219-1', './assets/languages.css?v=20261219-1',
+  ...LOCALES.map(code => './assets/locales/' + code + '.json?v=20261219-1'), './assets/road-palettes.css', './assets/app-colours.css',
   './assets/app-colours.js', './assets/road-colours.css?v=2', './manifest.webmanifest', './privacy.html', './terms.html', './delete-account.html', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

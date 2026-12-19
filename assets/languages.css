@@ -1,0 +1,45 @@
+#language-bar { flex-wrap:wrap; }
+#language-bar [role=status] { width:100%; text-align:center; font-size:13px; }
+#language-bar #tc-language { cursor:pointer; text-overflow:ellipsis; min-height:44px; }
+#language-bar label { white-space:nowrap; }
+#language-bar .choose-colours { margin-inline:8px 0; }
+#tc-language:focus-visible { outline:3px solid var(--gold,#ffd36a); outline-offset:2px; }
+html:not([lang="en-AU"]) body { overflow-wrap:anywhere; }
+html:not([lang="en-AU"]) :is(h1,h2,h3,.eyebrow,.btn,.button,.nav button,.links a) {
+  letter-spacing:normal; line-height:1.4; overflow-wrap:anywhere;
+}
+html:not([lang="en-AU"]) :is(.actions,.scheme,.top) { flex-wrap:wrap; }
+html:not([lang="en-AU"]) :is(.card,.grid>*,.two>*,.row>*,.hero-grid>*,.mobile-entry>*) { min-width:0; }
+html:not([lang="en-AU"]) :is(.grid,.two,.mobile-entry) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+html:not([lang="en-AU"]) .tableline { grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); }
+html:not([lang="en-AU"]) .tableline b { text-align:end; }
+html:not([lang="en-AU"]) .hero h1 { font-size:clamp(29px,3.2vw,48px); }
+html:not([lang="en-AU"]) #login[data-headline]::before {
+  content:attr(data-headline); letter-spacing:normal; line-height:1.3; min-width:0;
+}
+html:not([lang="en-AU"]) .app { padding-bottom:calc(150px + env(safe-area-inset-bottom,0px)); }
+html:not([lang="en-AU"]) .nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+html:not([lang="en-AU"]) .nav button { font-size:13px; padding:6px 4px; min-height:48px; }
+html:not([lang="en-AU"]) .nav b { display:inline; margin-inline-end:5px; vertical-align:middle; font-size:16px; }
+html:not([lang="en-AU"]) .toast { bottom:calc(140px + env(safe-area-inset-bottom,0px)); width:max-content; max-width:92%; }
+html:not([lang="en-AU"]) :is(.pill,.status,.btn,.button) { max-width:100%; white-space:normal; }
+html:not([lang="en-AU"]) .hero .scheme select { min-width:0; text-overflow:ellipsis; }
+html:not([lang="en-AU"]) :is(.eyebrow,.section-title,.tag) { text-transform:none; }
+@media(min-width:801px) {
+  html:not([lang="en-AU"]) header nav.wrap { height:auto; min-height:72px; flex-wrap:wrap; padding-block:8px; }
+  html:not([lang="en-AU"]) header .links { flex-wrap:wrap; justify-content:center; flex:1; }
+}
+@media(max-width:440px) {
+  #language-bar .choose-colours { margin:0; padding-inline:7px; gap:5px; }
+  html:not([lang="en-AU"]) .app .metric { font-size:clamp(19px,5.8vw,26px); }
+}
+/* Keep the approved truck artwork on the right and the copy in its clear area. */
+html[dir=rtl] .hero-grid { direction:ltr; }
+html[dir=rtl] .hero-grid>div { direction:rtl; }
+html[dir=rtl] :is(.brand,.logo,.metric,input[type=email],input[type=number],input[type=date],td,#codes) {
+  direction:ltr; unicode-bidi:isolate;
+}
+html[dir=rtl] :is(.rig-rate,.tableline b,.trustrow>div,.card,.step) { text-align:start; }
+html[dir=rtl] :is(.btn,.button) { text-align:center; }
+html:not([lang="en-AU"]) .row>.pill { flex-shrink:0; max-width:48%; }
+html:not([lang="en-AU"]) .hero-grid :is(h1,.lead) { text-shadow:0 2px 5px var(--ink); }

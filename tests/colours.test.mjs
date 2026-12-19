@@ -64,3 +64,19 @@ test('the homepage, app, offline cache and native packager use the same palettes
     for(const source of [app,read('sw.js'),read('scripts/build-web.mjs')])assert.ok(source.includes(file),file);
   }
 });
+
+
+test('homepage and web app share the versioned blue and silver preview',()=>{
+  for (const page of ['index.html','app.html']) {
+    const html=readFileSync(new URL('../'+page,import.meta.url),'utf8');
+    for (const key of ['og:image','twitter:image']) {
+      const attribute=key==='og:image'?'property':'name';
+      assert.ok(html.includes('<meta '+attribute+'="'+key+'" content="https://truckingcostrau.com.au/assets/social-blue-silver-v1.jpg">'));
+    }
+    assert.match(html,/name="theme-color" content="#021128"/);
+    assert.match(html,/property="og:image:width" content="1200"/);
+    assert.match(html,/property="og:image:height" content="630"/);
+  }
+  const image=readFileSync(new URL('../assets/social-blue-silver-v1.jpg',import.meta.url));
+  assert.equal(image.readUInt16BE(0),0xffd8);
+});

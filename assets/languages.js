@@ -118,7 +118,7 @@
     picker.setAttribute('aria-busy', 'true');
     try {
       if (!catalogues.has(code)) {
-        const response = await fetch('./assets/locales/' + code + '.json?v=20261219-1', {credentials: 'omit'});
+        const response = await fetch('./assets/locales/' + code + '.json?v=20261223-1', {credentials: 'omit'});
         if (!response.ok) throw Error('Unavailable');
         const data = await response.json();
         if (!data?.Language || !data['Open app']) throw Error('Invalid catalogue');

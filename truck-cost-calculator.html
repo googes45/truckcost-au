@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-AU" data-scheme="blue">
+<head>
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#021128">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Truck Cost per km &amp; Owner-Driver Rates Calculator Australia | TruckingCostr AU</title>
+  <meta name="description" content="Check a freight offer against fuel, finance, tyres, labour, tolls and empty kilometres. Estimate truck running costs and a quote per loaded km. Free, no sign-in.">
+  <link rel="canonical" href="https://truckingcostrau.com.au/truck-cost-calculator">
+  <meta property="og:site_name" content="TruckingCostr AU">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="What should you charge for this load? | TruckingCostr AU">
+  <meta property="og:description" content="Check the empty return, your break-even rate and what the job leaves after costs. Try your own numbers for free.">
+  <meta property="og:url" content="https://truckingcostrau.com.au/truck-cost-calculator">
+  <meta property="og:image" content="https://truckingcostrau.com.au/assets/social-blue-silver-v1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./assets/road-palettes.css">
+  <link rel="stylesheet" href="./assets/calculator.css">
+  <script type="module" src="./assets/calculator.js"></script>
+<script>try{const s=localStorage.getItem("tc-colour");if(["blue","gold","red"].includes(s))document.documentElement.dataset.scheme=s}catch{}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TruckingCostr AU truck cost per km calculator","url":"https://truckingcostrau.com.au/truck-cost-calculator","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"AUD"}}</script>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./" aria-label="TruckingCostr AU home"></a>
+    <a href="./#pricing">Plans</a>
+    <a class="demo" href="./app.html?demo=1">Try demo</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p class="eyebrow">Free owner-driver rates calculator</p>
+    <h1>Truck cost per km calculator</h1>
+    <p>Does the load pay enough to get you home? Change the example to check your own offer. No sign-in required.</p>
+  </div>
+  <noscript>Please enable JavaScript to edit this estimate. A worked example is below.</noscript>
+  <div class="workspace" id="workspace" hidden>
+    <section class="results" id="results" aria-labelledby="results-title" tabindex="-1">
+      <div class="headline">
+        <h2 id="results-title">After costs <span id="scenario">Example · AUD</span></h2>
+        <div role="status" aria-atomic="true">
+          <strong id="balance"></strong>
+          <p id="status"></p>
+        </div>
+      </div>
+      <div id="numbers">
+        <dl class="quote">
+          <div><dt>Truck cost per km</dt><dd id="truck-rate"></dd></div>
+          <div><dt>Break-even for this job</dt><dd id="total"></dd></div>
+          <div><dt id="quote-label">Minimum quote</dt><dd id="quote"></dd></div>
+          <div><dt>Quote per loaded km</dt><dd id="rate"></dd></div>
+        </dl>
+        <div class="return">
+          <div class="route"><span id="paid-leg"></span><span id="empty-leg"></span></div>
+          <div class="track" aria-hidden="true"><span id="share"></span></div>
+          <p id="return-cost"></p>
+        </div>
+        <details id="costs">
+          <summary>See the cost breakdown</summary>
+          <dl>
+            <div><dt>Fuel <span id="litres"></span></dt><dd id="diesel"></dd></div>
+            <div><dt>Fixed costs allocated</dt><dd id="allocated"></dd></div>
+            <div><dt>Maintenance and tyres</dt><dd id="wear"></dd></div>
+            <div><dt>Driver time</dt><dd id="labour"></dd></div>
+            <div><dt>Tolls and other fees</dt><dd id="fees"></dd></div>
+            <div><dt>All costs / all km</dt><dd id="job-rate"></dd></div>
+          </dl>
+          <p>Truck only includes fuel, fixed costs, maintenance and tyres. All costs also include driver time and fees. Totals use unrounded values. Job and per-km quotes round up separately to the next cent.</p>
+        </details>
+      </div>
+      <a class="action" href="#inputs" id="edit">Use my numbers</a>
+    </section>
+    <form id="inputs" autocomplete="off" novalidate>
+      <div class="form-title">
+        <h2>Your load</h2>
+        <button type="reset">Reset example</button>
+      </div>
+      <p>Enter Australian dollars before GST. These figures stay on this page and won’t be saved to your account.</p>
+      <fieldset>
+        <legend>Job details</legend>
+        <div class="fields">
+          <label class="wide">Freight offer for the whole job ($)
+            <input id="offer" type="number" min="0" max="100000000" step="0.01" inputmode="decimal" required value="1500">
+          </label>
+          <label>Loaded km
+            <input id="loaded" type="number" min="0.01" max="1000000" step="any" inputmode="decimal" required value="500">
+          </label>
+          <label>Empty km
+            <input id="empty" type="number" min="0" max="1000000" step="any" inputmode="decimal" required value="100">
+          </label>
+        </div>
+        <p>Count all unpaid travel, including the run to pick up the load and any empty return.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Truck running costs</legend>
+        <div class="fields">
+          <label>Diesel ($/L)
+            <input id="price" type="number" min="0" max="100000" step="any" inputmode="decimal" required value="2.10">
+          </label>
+          <label>Fuel unit
+            <select id="units">
+              <option value="per100">L/100 km</option>
+              <option value="perL">km/L</option>
+            </select>
+          </label>
+          <label class="wide"><span id="fuel-label">Fuel use (L/100 km)</span>
+            <input id="burn" type="number" min="0.1" max="1000" step="any" inputmode="decimal" required value="40">
+          </label>
+          <label>Fixed costs ($/yr)
+            <input id="fixed" type="number" min="0" max="1000000000" step="any" inputmode="decimal" required value="30420">
+          </label>
+          <label>All km / year
+            <input id="annual" type="number" min="1" max="10000000" step="any" inputmode="decimal" required value="120000">
+          </label>
+          <label class="wide">Maintenance and tyres ($/km)
+            <input id="maintenance" type="number" min="0" max="100000" step="any" inputmode="decimal" required value="0.20">
+          </label>
+        </div>
+        <p>Include finance, rego, insurance and overheads for the truck and trailer. Use all annual kilometres, including empty travel. Enter 20 cents as 0.20.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Time and margin</legend>
+        <div class="fields">
+          <label>Total hours
+            <input id="hours" type="number" min="0" max="100000" step="any" inputmode="decimal" required value="9">
+          </label>
+          <label>Driver cost ($/h)
+            <input id="hourly" type="number" min="0" max="1000000" step="any" inputmode="decimal" required value="45">
+          </label>
+          <label>Tolls and fees ($)
+            <input id="tolls" type="number" min="0" max="100000000" step="any" inputmode="decimal" required value="30">
+          </label>
+          <label>Target margin %
+            <input id="target" type="number" min="0" max="99.99" step="0.01" inputmode="decimal" required value="15">
+          </label>
+        </div>
+        <p>Allow for loading, waiting and empty travel. Include your own pay even if you drive the truck. Set the target to 0 for break-even.</p>
+      </fieldset>
+      <button class="action" type="submit" id="review">View my estimate</button>
+    </form>
+  </div>
+  <section class="next">
+    <div><h2>Keep a record of every job</h2>
+      <p>Try the app with sample data. The Owner-Driver web plan adds cloud sync for A$16.49 a month including GST. Calculator entries don’t transfer.</p></div>
+    <div class="links"><a class="action" href="./app.html?plan=owner-driver">Review Owner-Driver plan</a>
+      <a href="./app.html?demo=1">Explore the free demo</a></div>
+  </section>
+  <section class="guide">
+    <h2>How to calculate a truck’s running cost per kilometre</h2>
+    <p>Divide annual fixed costs by annual kilometres. Add fuel cost per kilometre and your maintenance and tyre allowance. Multiply that rate by every kilometre you drive for the load, then add driver time and trip fees.</p>
+    <h3>What do empty kilometres cost?</h3>
+    <p>In this Australian example, 40 litres per 100 km at $2.10 per litre costs $0.84 per km. Annual costs of $30,420 spread over 120,000 km add $0.2535 per km. Allowing $0.20 per km for maintenance and tyres brings the truck to $1.2935 per km.</p>
+    <p>A 500 km paid run with 100 km empty costs $776.10 for the truck. The empty leg accounts for $129.35 of that amount. Add 9 hours at $45 and $30 in fees and the job costs $1,211.10. A $1,500 offer leaves $288.90 before tax and any costs you left out.</p>
+    <h3>What rate should an owner-driver quote?</h3>
+    <p>For a 15% margin, divide job costs by 0.85. In this example, round up to $1,424.83 for the job or $2.85 per loaded km. Margin is a share of the selling price. Adding 15% to costs gives a smaller margin.</p>
+    <p>These are illustrative figures. Use your own records and a fuel consumption average that reflects both legs. The estimate excludes tax adjustments and any expenses you haven’t entered.</p>
+  </section>
+</main>
+<footer class="wrap"><a href="./">TruckingCostr AU</a><a href="./#pricing">Pricing</a><a href="./owner-driver-rates.html">Owner-driver rates</a><a href="./contact.html">Contact</a><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></footer>
+</body>
+</html>

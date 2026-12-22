@@ -3,27 +3,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const num = n => { const v = Number(n); return Number.isFinite(v) ? v : 0; };
-const jobFuel = j => num(j.distance) / Math.max(.1, num(j.fuel)) * num(j.fuelPrice);
-const jobProfit = j => num(j.revenue) - jobFuel(j) - num(j.tolls) - num(j.driver) - num(j.other);
-const annualFixed = v => num(v.finance) * 12 + num(v.insurance) * 12 + num(v.regoCost);
-const vehicleCostPerKm = (v, expenses, maintenance) => {
-  const km = Math.max(1, num(v.odo) - num(v.initialOdo));
-  const direct = expenses.filter(e => e.vehicleId === v.id).reduce((a,e) => a + num(e.amount), 0)
-    + maintenance.filter(e => e.vehicleId === v.id).reduce((a,e) => a + num(e.amount), 0);
-  return (direct + annualFixed(v)) / km;
-};
-
+// Exercise the app's live calculation functions. Audit fixtures in demo-cost.test.mjs
+// cover the front page, yearly budgets and the saved-job calculation together.
+const source = await readFile(new URL('../app.html', import.meta.url), 'utf8');
+const {num,jobFuel,jobProfit}=vm.runInNewContext(
+  source.slice(source.indexOf('const num='),source.indexOf('const today='))+
+  source.slice(source.indexOf('function veh('),source.indexOf('function saveAtoReminder('))+
+  '({num,jobFuel,jobProfit})',{state:{vehicles:[],expenses:[],maintenance:[]}});
 test('job fuel cost is distance divided by km/L times fuel price', () => {
   assert.ok(Math.abs(jobFuel({distance:1420,fuel:2.4,fuelPrice:2.15}) - 1272.0833333333335) < 1e-9);
 });
-test('job profit includes fuel, tolls, driver and other costs', () => {
+test('direct job profit includes fuel, tolls, driver and other costs', () => {
   assert.ok(Math.abs(jobProfit({revenue:4800,distance:1420,fuel:2.4,fuelPrice:2.15,tolls:145,driver:620,other:0}) - 2762.9166666666665) < 1e-9);
-});
-test('vehicle cost per km includes direct and annual fixed costs', () => {
-  const v={id:1,odo:684200,initialOdo:640000,finance:2100,insurance:420,regoCost:180};
-  const expenses=[{vehicleId:1,amount:1850}], maintenance=[{vehicleId:1,amount:980}];
-  assert.ok(Math.abs(vehicleCostPerKm(v,expenses,maintenance)-0.752262443438914) < 1e-12);
 });
 test('invalid numeric input is normalised safely', () => {
   assert.equal(num('not-a-number'),0);
@@ -134,7 +125,7 @@ test('fuel tracking captures litres, odometer and full-tank boundary', async () 
   const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/id="ffull"/);
   assert.match(html,/pricePerLitre/);
-  assert.match(html,/function fuelIntervalStats\(v\)/);
+  assert.match(html,/function fuelIntervalStats\(v,workspace=state\)/);
   assert.match(html,/function saveFuel\(\)/);
   assert.match(html,/L\/100 km/);
   assert.match(html,/Fuel cost \/ km/);
@@ -155,7 +146,7 @@ test('true-cost job estimate uses measured fuel cost and allocates non-fuel truc
   const html=await readFile(new URL('../app.html',import.meta.url),'utf8');
   assert.match(html,/function vehicleNonFuelCostPerKm\(v\)/);
   assert.match(html,/function jobCostBreakdown\(j\)/);
-  assert.match(html,/fuelStats\.km\?fuelStats\.costPerKm\*num\(j\.distance\):jobFuel\(j\)/);
+  assert.match(html,/measured\?fuelStats\.costPerKm\*num\(j\.distance\):jobFuel\(j\)/);
   assert.match(html,/truck overhead/);
   assert.match(html,/id="jcostdetail"/);
 });
@@ -279,7 +270,8 @@ test('cloud authentication client script parses and uses per-user RLS workspace 
   assert.match(cloud, /from\('user_workspaces'\)\.select/);
   assert.match(cloud, /from\('lifetime_access_grants'\)\.select/);
   assert.match(cloud, /LIFETIME FREE ACCESS/);
-  assert.match(cloud, /exact email address the owner invited/);
+  assert.doesNotMatch(cloud, /exact email address the owner invited/);
+  assert.match(await readFile(new URL('../contact.html', import.meta.url), 'utf8'), /If you received a personal invitation, use the address on it/);
   const accessSql = await readFile(new URL('../admin/lifetime-access.sql', import.meta.url), 'utf8');
   assert.match(accessSql, /insert into public\.lifetime_access_grants/i);
   assert.match(accessSql, /revoked_at = now\(\)/);

@@ -129,7 +129,8 @@ function costFixture(distance) {
     expenses:[{date:row.date,vehicleId:1,amount:500,category:'Repairs'}],maintenance:[]};
   const ctx={state,num:v=>Number(v)||0,document:{getElementById:id=>({value:({reportFrom:'2026-12-01',reportTo:'2026-12-31'})[id]})},
     installed:{isNative:true,exportFile:(_,csv)=>csv}};
-  for(const name of ['veh','recordedKm','annualFixed','fuelIntervalStats','jobFuel','vehicleNonFuelCostPerKm','jobCostBreakdown','reportData','exportReportCsv']){
+  vm.runInNewContext(source.slice(source.indexOf('function truckOverhead('),source.indexOf('function minimumJobRevenue(')),ctx);
+  for(const name of ['veh','recordedKm','annualFixed','fuelIntervalStats','jobFuel','reportData','exportReportCsv']){
     const line=source.split('\n').find(l=>l.startsWith('function '+name+'('));
     vm.runInNewContext(line,ctx);
   }
@@ -161,13 +162,12 @@ test('each truck shows only its own tyres and waits for distance before quoting 
   const view=src.slice(src.indexOf('function vehiclesPage('),src.indexOf('\n',src.indexOf('No vehicles yet.</p>')));
   Object.assign(ctx,{moneyRate:n=>String(n),money:String,esc:v=>String(v||''),tyreDistance:()=>0,
     fuelEfficiencyAlert:()=>({text:'Waiting'})});
-  state.vehicles.push({id:2,odo:1000,initialOdo:0,finance:50});
+  state.vehicles.push({id:2,odo:1000,initialOdo:0,finance:50,annualKm:10000,fuelKmL:2,fuelPrice:2});
   state.tyres=[{id:900,vehicleId:1,brand:'Example tyre',position:'Steer',status:'active',cost:800}];
-  vm.runInNewContext(src.split('\n').find(l=>l.startsWith('function vehicleCostPerKm(')),ctx);
   vm.runInNewContext(view,ctx);
   const page={};
   ctx.vehiclesPage(page);
   assert.equal(ctx.vehicleCostPerKm(state.vehicles[0]),null);
-  assert.equal(ctx.vehicleCostPerKm(state.vehicles[1]),0.6);
+  assert.equal(ctx.vehicleCostPerKm(state.vehicles[1]),1.06);
   assert.equal(page.innerHTML.split('Example tyre').length,2);
 });

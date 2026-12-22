@@ -1,0 +1,143 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root { color-scheme: dark }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: #f6f9ff;
+  font: 16px/1.5 "Open Sans", Arial, sans-serif;
+}
+h1, h2, h3, p, dl, dd { margin: 0 }
+h1, h2, h3, #balance { font-family: Montserrat, Arial, sans-serif; line-height: 1.15 }
+h1 { font-size: clamp(1.95rem, 4.2vw, 3.3rem); letter-spacing: -.035em; margin: 8px 0 12px }
+h2 { font-size: 1.45rem }
+p { color: var(--muted) }
+a, button { color: var(--gold); text-underline-offset: .2em; font-weight: 700 }
+a:hover { color: white }
+button, input, select { font: inherit }
+button, summary { cursor: pointer }
+button { color: var(--gold); background: none; border: none; font-weight: 700; padding: 0; min-height: 44px }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus, select:focus {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.wrap { width: min(1060px, 100% - 32px); margin: 0 auto }
+header { border-bottom: 1px solid var(--line) }
+nav, footer { display: flex; align-items: center; gap: clamp(12px, 3vw, 28px); padding: 12px 0 }
+nav a, footer a { text-decoration: none; display: flex; align-items: center; min-height: 44px }
+.brand { width: min(48%, 280px); margin-right: auto; background: var(--logo) left center / contain no-repeat }
+.demo { border: 1px solid var(--blue); padding: 6px 14px; color: white; border-radius: 8px }
+.intro { padding: clamp(22px, 4vw, 42px) 0 24px }
+.intro p:last-child { max-width: 68ch; font-size: 1.05rem }
+.eyebrow, .headline h2 { color: var(--gold); font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase }
+.workspace { display: grid; grid-template-columns: 1.18fr 1fr; gap: 24px; align-items: start }
+#inputs, .results, .next {
+  min-width: 0;
+  background: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(16px, 2.8vw, 28px);
+  scroll-margin-top: 16px;
+}
+.results {
+  grid-column: 2;
+  grid-row: 1;
+  border-color: var(--blue);
+  background: linear-gradient(145deg, #0d3662, var(--navy) 58%);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.headline h2, dl > div, .route, .form-title { display: flex; justify-content: space-between; gap: 12px; align-items: center }
+.headline h2 span { color: var(--muted) }
+#balance { display: block; margin: 10px 0 4px; font-size: clamp(2.15rem, 4.6vw, 3.1rem); letter-spacing: -.03em }
+#balance[data-sign=gain] { color: #8cf1c0 }
+#balance[data-sign=loss] { color: #ffb2a9 }
+#status { font-weight: 600; font-size: .94rem }
+.quote { margin: 18px 0; padding: 12px 0; border-block: 1px solid var(--line) }
+dl > div { padding: 5px 0; color: var(--muted) }
+dd { text-align: right; color: white; font-weight: 700; max-width: 55% }
+.quote dd { font-size: 1.15rem }
+.route { font-size: .9rem; font-weight: 700 }
+#paid-leg { color: #86caff }
+#empty-leg { text-align: right }
+.track { margin: 8px 0 10px; height: 10px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(135deg,#e4eaf3 0 4px,#9facbf 4px 6px) }
+#share { display: block; height: 100%; background: #42aaff }
+details { font-size: .94rem; margin-top: 10px }
+summary { color: var(--gold); font-weight: 700; padding: 11px 0 }
+details dl { margin-bottom: 8px }
+details p, #inputs p, .return p { font-size: .91rem }
+.action {
+  display: block;
+  font-weight: 700;
+  border: 1px solid #53aaff;
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 9px;
+  color: white;
+  background: linear-gradient(#0d70d8, #0051ae);
+  text-align: center;
+  width: 100%;
+}
+.action:hover { background: #075ab2 }
+#edit { margin-top: 10px }
+#inputs { grid-column: 1; grid-row: 1 }
+.form-title { margin: -6px 0 4px }
+.form-title button { font-size: .92rem }
+fieldset { padding: 0; margin: 24px 0 0; border: none; min-width: 0 }
+legend { padding: 0; font-size: 1.12rem; color: var(--gold); font-weight: 700 }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 }
+label { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; font-size: .93rem; font-weight: 700 }
+.wide { grid-column: span 2 }
+input, select {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  color: white;
+  font-size: 1.08rem;
+  background: var(--ink);
+  border: 1px solid #638ab9;
+  padding: 8px 11px;
+  border-radius: 8px;
+}
+input[aria-invalid=true] { border-color: #ff9999 }
+#review { margin-top: 20px; overflow-wrap: anywhere }
+.next { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; background: var(--panel) }
+.next p { margin-top: 10px; max-width: 60ch }
+.links { flex: 0 0 275px; text-align: center }
+.links a + a { display: inline-block; margin-top: 12px }
+.guide { max-width: 75ch; margin: 42px auto }
+.guide p { margin-top: 12px; line-height: 1.65 }
+.guide h3 { margin-top: 24px }
+footer { border-top: 1px solid var(--line); flex-wrap: wrap; font-size: .93rem }
+footer a:first-child { margin-right: auto }
+@media (min-width: 821px) and (min-height: 620px) {
+  .results:not(:has(details[open])) { position: sticky; top: 14px }
+}
+@media (max-width: 820px) {
+  .wrap { max-width: 620px }
+  .workspace { display: flex; flex-direction: column; align-items: stretch; gap: 16px }
+  .next { display: block; margin-top: 16px }
+  .links { margin-top: 20px }
+  #review { position: sticky; bottom: 8px; box-shadow: 0 4px 12px var(--ink) }
+  input, select { scroll-margin-bottom: 90px }
+}
+@media (max-width: 480px) {
+  .wrap { width: calc(100% - 24px) }
+  nav { font-size: .86rem; gap: 10px; padding: 6px 0 }
+  .demo { padding: 5px 9px }
+  .intro { padding: 18px 0 }
+  .intro p:last-child { font-size: .95rem }
+  .eyebrow { font-size: .72rem }
+  h1 { margin: 6px 0 8px }
+  h2 { font-size: 1.28rem }
+  .quote { font-size: .91rem; margin: 12px 0; padding: 8px 0 }
+  .quote dd { font-size: 1rem }
+  .route, .return p, #inputs p { font-size: .86rem }
+  .fields { gap: 12px }
+  label { font-size: .86rem }
+  footer { font-size: .85rem }
+}
+@media (max-width: 355px) {
+  nav a:nth-child(2) { display: none }
+  .brand { width: 58% }
+}

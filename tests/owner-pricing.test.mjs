@@ -29,7 +29,7 @@ async function visit(response) {
 
 test('Owner-Driver links to the account screen, never directly to a payment session', async () => {
   assert.match(html, /id="owner-subscribe" href="\.\/app\.html\?plan=owner-driver" hidden/);
-  assert.match(html, /href="\.\/app\.html">Try the free demo/);
+  assert.match(html, /href="\.\/app\.html\?demo=1">Try the free demo/);
   assert.doesNotMatch(html, /Paid checkout is still in setup/);
   const { link, note, calls } = await visit({ ok: true, body: { enabled: true } });
   assert.equal(link.hidden, false);
@@ -62,7 +62,7 @@ async function driver(plan, suffix, enabled = true, options = {}) {
   const field = id => {
     if (!elements.has(id)) elements.set(id, {
       classList: { add() {}, remove() {} }, style: {}, isConnected: true,
-      querySelector: field, remove() {}, focus() {}, scrollIntoView() {}, checkValidity: () => true, value: ''
+      querySelector: field, insertAdjacentHTML() {}, remove() {}, focus() {}, scrollIntoView() {}, checkValidity: () => true, value: ''
     });
     return elements.get(id);
   };

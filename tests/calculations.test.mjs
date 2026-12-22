@@ -217,7 +217,10 @@ test('truckie joke board stores, renders safely, reacts and removes posts', asyn
   assert.match(html,/function laughAtJoke\(id\)/);
   assert.match(html,/function deleteJoke\(id\)/);
   assert.match(html,/Truckie joke stop/);
-  assert.match(html,/LOCAL ONLY: jokes and laughs are saved on this device/);
+  const notice = 'These records are private. If cloud sync is on, a copy is saved to your account.';
+  assert.equal(html.split(notice).length - 1, 3, 'Both joke boards and the weighbridge form explain private cloud sync');
+  assert.doesNotMatch(html, /LOCAL ONLY: jokes|Saved on this device only — not shared yet/);
+  assert.match(html, /Report saved to your private workspace/);
   assert.match(html,/maxlength="240"/);
   assert.match(html,/esc\(j\.body\|\|''\)/);
 });

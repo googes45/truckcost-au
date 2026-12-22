@@ -23,7 +23,15 @@ export async function readColours(request, server) {
     const result = await server.from('colour_orders').select('base,accent')
       .eq('user_id', user.id).not('paid_at', 'is', null).maybeSingle();
     if (result.error) throw result.error;
-    if (!result.data) return reply({ state: 'none' });
+    if (!result.data) {
+      // Only administrators can set app_metadata. Never accept a grant from
+      // editable profile data, request parameters or the client's cached JWT.
+      const grant = user.app_metadata?.tca_complimentary_palette;
+      if (!valid(grant?.base) || !valid(grant?.accent)) return reply({ state: 'none' });
+      // The installed client uses 'paid' as its palette-unlocked state.
+      // A complimentary palette never creates or changes a billing record.
+      return reply({ state: 'paid', source: 'complimentary', base: grant.base, accent: grant.accent });
+    }
     const { base, accent } = result.data;
     if (!valid(base) || !valid(accent)) throw new Error('Invalid scheme');
     return reply({ state: 'paid', base, accent });

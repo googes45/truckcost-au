@@ -1,4 +1,4 @@
-const CACHE_NAME = 'truckingcostr-au-shell-v31';
+const CACHE_NAME = 'truckingcostr-au-shell-v34';
 const LOCALES = ["ar", "bn", "zh", "fil", "fr", "de", "el", "gu", "hi", "id", "it", "mi", "ne", "pl", "pt", "pa", "ru", "sm", "si", "es", "ta", "te", "th", "to", "ur", "vi"];
 const APP_SHELL = ['./app.html?demo=1', './truck-cost-calculator.html', './owner-driver-rates.html', './contact.html', './assets/calculator.js', './assets/calculator.css', './assets/home.css?v=20261223-1', './', './index.html', './app.html', './home-route.js', './home.js', './cloud-auth.js?v=20261223-1', './fleet.js?v=20261214-3',
   './assets/languages.js?v=20261223-1', './assets/languages.css?v=20261223-1',

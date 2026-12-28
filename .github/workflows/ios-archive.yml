@@ -1,0 +1,31 @@
+name: iOS Release device archive check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'release/ios-app-store.sh'
+      - '.github/workflows/ios-archive.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-archive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  archive:
+    name: Check unsigned iPhone and iPad Release build
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Xcode and iOS SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build and check an unsigned device archive
+        run: bash release/ios-app-store.sh unsigned 1.0.0 1

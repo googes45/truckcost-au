@@ -6,7 +6,7 @@
   if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
   let backupAuthRequests = 0, backupAuthGeneration = 0, backupSessionKnown = false, backupAuthHasSession = false;
   // A file can finish reading after an account change; fail closed during auth.
-  window.localBackupRestoreContext = () => backupSessionKnown && !backupAuthRequests && !backupAuthHasSession && !session && !recoveringPassword ? backupAuthGeneration : null;
+  window.localBackupRestoreContext = () => !JSON.parse(localStorage.getItem('truckcost_au_v1')||'null')?.user?.id && backupSessionKnown && !backupAuthRequests && !backupAuthHasSession && !session && !recoveringPassword ? backupAuthGeneration : null;
   const client = window.supabase.createClient(projectUrl, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   let session = null, workspace = null, timer = null, leaving = false, lifetimeFree = false, recoveringPassword = false;
   const login = document.getElementById('login');
@@ -163,7 +163,8 @@
   }
   function hasLocalData() { return ['vehicles','jobs','expenses','maintenance','tyres','trips','diaryEntries','weighReports','jokes','atoReminders'].some(k => Array.isArray(state[k]) && state[k].length); }
   function setSyncState(scope, label) {
-    if (workspace === scope) status(label);
+    if(workspace===scope&&scope.saveFailed){status('● NOT SAVED');return}
+    if (workspace === scope) status(scope.conflict&&label!=='● NOT SAVED'?'● SYNC CONFLICT':label);
   }
   // One-off custom colours belong to the authenticated account only.
   const colourQuery = new URLSearchParams(location.search);
@@ -271,8 +272,33 @@
     session = null;
     lifetimeFree = false;
   }
+  // A single atomic record per account, only while there are unconfirmed edits.
+  // The guest/local restore path never reads these records.
+  const draftKey = id => 'tc-pending-v1:' + id;
+  function sameRecord(a,b) {
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+    const keys=Object.keys(a);
+    return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&sameRecord(a[k],b[k]));
+  }
+  function cacheDraft(scope, pending) {
+    const key=draftKey(scope.user.id);
+    if(localStorage.getItem(key)!==scope.raw)throw Error('Another tab changed your records. Reload before editing.');
+    const next=pending?JSON.stringify({base:scope.base,conflict:!!scope.conflict,workspace:state}):null;
+    if(next) localStorage.setItem(key,next);
+    else localStorage.removeItem(key);
+    scope.raw=localStorage.getItem(key);
+    if((scope.raw??null)!==next)throw Error('Could not verify saved changes.');
+  }
+  function holdConflict(scope){
+    scope.conflict=true;
+    setSyncState(scope,'● SYNC CONFLICT');
+    toast('Different copies found. Showing device records only. Cloud unchanged. Export your records before clearing device changes.');
+    return false;
+  }
   function markDirty(scope) {
     scope.revision++;
+    if(scope.conflict)return setSyncState(scope,'● SYNC CONFLICT');
     if (scope.localOnly) return setSyncState(scope, '● DEVICE ONLY');
     setSyncState(scope, '● SYNC PENDING');
     clearTimeout(timer);
@@ -280,17 +306,27 @@
   }
   function sync(scope = workspace) {
     if (!scope || workspace !== scope || !scope.ready || scope.saved === scope.revision) return Promise.resolve(true);
-    if (scope.localOnly) return Promise.resolve(false);
+    if (scope.conflict || scope.localOnly) return Promise.resolve(false);
     if (scope.inFlight) return scope.inFlight;
     const revision = scope.revision;
     scope.inFlight = Promise.resolve().then(async () => {
       if (workspace !== scope || session?.user.id !== scope.user.id) return false;
       try {
-        const payload = JSON.parse(JSON.stringify(state));
+        const payload = JSON.parse(scope.raw).workspace;
         payload.user = { email: scope.user.email || '', id: scope.user.id };
-        const { error } = await client.from('user_workspaces').upsert({ user_id: scope.user.id, workspace: payload, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if(localStorage.getItem(draftKey(scope.user.id))!==scope.raw)return holdConflict(scope);
+        // Never overwrite a row that changed after the last confirmed read/write.
+        const stamp=new Date(Math.max(Date.now(),(Date.parse(scope.base)||0)+1)).toISOString();
+        const change={workspace:payload,updated_at:stamp};
+        const query=scope.base===null
+          ?client.from('user_workspaces').upsert({...change,user_id:scope.user.id},{onConflict:'user_id',ignoreDuplicates:true})
+          :client.from('user_workspaces').update(change).eq('user_id',scope.user.id).eq('updated_at',scope.base);
+        const { data:written, error } = await query.select('updated_at').maybeSingle();
         if (error) throw error;
         if (workspace !== scope) return false;
+        if(!written?.updated_at)return holdConflict(scope);
+        scope.base=written.updated_at;
+        cacheDraft(scope,scope.revision!==revision);
         scope.saved = revision;
         setSyncState(scope, scope.saved === scope.revision
           ? (lifetimeFree ? '★ LIFETIME FREE ACCESS' : '● CLOUD SYNCED')
@@ -301,7 +337,7 @@
           // The database denies personal cloud writes for a free account.
           scope.localOnly = true;
           setSyncState(scope, '● DEVICE ONLY');
-          toast(web ? 'Saved on this device. Check your plan in More for cloud sync.' : 'Saved on this device. Export a backup before signing out.');
+          toast(web ? 'Saved on this device. Check your plan in More for cloud sync.' : 'Saved on this device. Export a readable copy before clearing device changes.');
           return false;
         }
         setSyncState(scope, '● SYNC ISSUE');
@@ -324,25 +360,54 @@
     session = nextSession;
     status('● LOADING CLOUD');
     try {
-      const { data, error } = await client.from('user_workspaces').select('workspace').eq('user_id', scope.user.id).maybeSingle();
+      const { data, error } = await client.from('user_workspaces').select('workspace,updated_at').eq('user_id', scope.user.id).maybeSingle();
       if (workspace !== scope) return;
       if (error) throw error;
       const hasCloud = data?.workspace && Object.keys(data.workspace).length;
-      const localOwner = state.user?.id;
-      const isLocalDemo = !localOwner && ['demo@truckingcostr.au', 'Local operator'].includes(state.user?.email);
-      const canImport = (localOwner === scope.user.id || isLocalDemo) && hasLocalData();
-      if (hasCloud) state = normalise(data.workspace);
-      else if (!canImport || (isLocalDemo && !confirm('This account has no cloud data yet. Keep the demo records in this account? Choose Cancel to start empty.'))) state = emptyState();
-      state.user = { email: scope.user.email || '', id: scope.user.id };
-      originalSave();
+      const id=scope.user.id, user={email:scope.user.email||'',id};
+      scope.base=data?.updated_at??null;
+      scope.raw=localStorage.getItem(draftKey(id));
+      const draft=scope.raw?JSON.parse(scope.raw):null;
+      if(scope.raw && draft?.workspace?.user?.id!==id)throw Error('Device records could not be verified.');
+      const remote=normalise(data?.workspace||emptyState());
+      remote.user=user;
+      const legacy=localStorage.getItem('truckcost_au_v1');
+      const previous=legacy?JSON.parse(legacy):null;
+      const owned=previous?.user?.id===id;
+      if(owned&&draft){
+        const prior=normalise(previous);
+        prior.user=user;
+        if(!sameRecord(prior,normalise(draft.workspace))&&!sameRecord(prior,remote))
+          throw Error('Two different device copies exist for this account. Both are preserved. Contact support before changing or deleting device records.');
+      }
+      const local=draft?.workspace||(owned?previous:null);
+      let pending=false;
+      if(local&&!sameRecord(normalise(local),remote)){
+        state=normalise(local);
+        pending=true;
+        // Legacy differences have no trusted cloud revision. Never guess a winner.
+        scope.conflict=draft?(draft.conflict||draft.base!==scope.base):!!hasCloud;
+      }else if(!local&&!hasCloud&&!state.user?.id&&['demo@truckingcostr.au','Local operator'].includes(state.user?.email)&&hasLocalData()&&
+        confirm('This account has no cloud data yet. Keep the demo records in this account? Choose Cancel to start empty.')){
+        pending=true;
+      }else state=remote;
+      state.user=user;
+      if(state.activeTrip){
+        if(state.activeTrip.status!=='paused'||state.activeTrip.gpsContinuous!==false)pending=true;
+        state.activeTrip.status='paused';state.activeTrip.gpsContinuous=false;
+        state.activeTrip.pausedAt ||= new Date().toISOString();
+      }
+      if(pending||scope.raw)cacheDraft(scope,pending);
+      if(owned&&localStorage.getItem('truckcost_au_v1')===legacy)localStorage.removeItem('truckcost_au_v1');
       const { data: grant, error: grantError } = await client.from('lifetime_access_grants').select('grant_type,reason,granted_at').eq('user_id', scope.user.id).maybeSingle();
       if (workspace !== scope) return;
       if (grantError) throw grantError;
       lifetimeFree = !!grant && grant.grant_type === 'lifetime_free';
       scope.ready = true;
       // Avoid an empty upsert for a new free account, which would fail and trap sign-out.
-      if (!hasCloud && hasLocalData()) markDirty(scope);
+      if (pending) markDirty(scope);
       window.showApp();
+      if(scope.conflict)holdConflict(scope);
       if(web)void checkColour(scope);
       else void restoreNativeColour(scope);
       if (route === '?plan=choose' && !recoveringPassword) {
@@ -379,13 +444,36 @@
     }
   }
   window.save = function () {
-    originalSave();
-    if (workspace?.ready) markDirty(workspace);
+    const scope=workspace;
+    if(!scope?.ready){
+      const previous=localStorage.getItem('truckcost_au_v1');
+      if(state.user?.id||session||JSON.parse(previous||'null')?.user?.id)return false;
+      return originalSave();
+    }
+    if(session?.user.id!==scope.user.id||(state.user?.id&&state.user.id!==scope.user.id))return false;
+    state.user={email:scope.user.email||'',id:scope.user.id};
+    try { cacheDraft(scope,true); }
+    catch(e){
+      scope.saveFailed=true;
+      setSyncState(scope,'● NOT SAVED');
+      toast('Not saved. Check device space and other tabs. Export records before reloading.');
+      return false;
+    }
+    scope.saveFailed=false;
+    markDirty(scope);
+    return true;
   };
-  window.signOut = async function () {
+  window.deviceChanges = () => workspace?.saveFailed?'Some changes could not be saved. Export a readable copy before leaving.':workspace?.ready && workspace.saved<workspace.revision
+    ? (workspace.conflict?'Cloud and device versions differ. Device version shown. Automatic sync paused.':'Changes not confirmed in the cloud.') : '';
+  window.signOut = async function (clearDevice=false) {
     if (leaving) return;
     const scope = workspace;
     if (state.activeTrip?.status === 'recording') return toast('Finish or pause the active trip before signing out.');
+    if(scope?.saveFailed&&clearDevice!==true)return toast('Some changes were not saved to this device. Stay signed in and retry or export a readable records copy before leaving. Account exports cannot be restored.');
+    if(clearDevice===true){
+      if(!scope?.ready||scope.inFlight||!scope.raw||localStorage.getItem(draftKey(scope.user.id))!==scope.raw)return toast('Workspace changed. Review records before clearing.');
+      if(!confirm('Permanently discard unsynced changes on this device and sign out? Cloud records stay unchanged. Cancel to export a readable copy first (not restorable).'))return;
+    }
     leaving = true;
     if (app) app.inert = true;
     clearTimeout(timer);
@@ -393,18 +481,20 @@
     try {
       const timeout = new Promise(resolve => { deadline = setTimeout(() => resolve(false), 8000); });
       while (scope && workspace === scope && scope.saved < scope.revision) {
-        if (scope.localOnly) {
-          if (!confirm('Your personal records have changes saved only on this device. Signing out clears them from this browser. Cancel to export a backup first. Sign out and clear the local changes?')) return;
+        if(clearDevice===true)break;
+        if (scope.localOnly || scope.conflict) {
+          if (!confirm('Unsynced changes. Sign out and KEEP them on this device for this account? On a shared device, cancel and use More to export and discard device changes.')) return;
           break;
         }
         if (!await Promise.race([sync(scope), timeout])) {
           setSyncState(scope, '● SYNC ISSUE');
-          return toast('Your latest changes are not confirmed in the cloud. You are still signed in. Try again or export a backup.');
+          return toast('Your latest changes are not confirmed in the cloud. You are still signed in. Try again or export a readable copy.');
         }
       }
       if (scope && workspace !== scope) return;
       const { error } = await client.auth.signOut();
       if (error) throw error;
+      if(clearDevice===true&&scope&&localStorage.getItem(draftKey(scope.user.id))===scope.raw)localStorage.removeItem(draftKey(scope.user.id));
     } catch (e) {
       toast('Sign-out failed. Please try again.');
     } finally {
@@ -464,7 +554,7 @@
   window.deleteAccount = async function () {
     if (leaving) return;
     if (!session || !workspace?.ready) return message('Sign in before requesting account deletion.');
-    if (!confirm('Permanently delete your TruckingCostr AU account and its cloud workspace? This cannot be undone. Export a backup first if you want to keep your records.')) return;
+    if (!confirm('Permanently delete your TruckingCostr AU account and its cloud workspace? This cannot be undone. Export a readable copy first. Account exports cannot be restored.')) return;
     const scope = workspace;
     leaving = true;
     if (app) app.inert = true;
@@ -477,7 +567,7 @@
       if (error) throw error;
       invalidateWorkspace();
       try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
-      localStorage.removeItem('truckcost_au_v1');
+      localStorage.removeItem(draftKey(scope.user.id));
       state = emptyState();
       showLogin();
       message('Your account and cloud workspace have been deleted.');
@@ -494,7 +584,10 @@
     }
   };
   client.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') { window.pauseTrip?.('Paused — signed out'); backupAuthGeneration++; backupAuthHasSession = false; invalidateWorkspace(); state = emptyState(); originalSave(); showLogin(); }
+    if (event === 'SIGNED_OUT') { window.pauseTrip?.('Paused — signed out'); backupAuthGeneration++; backupAuthHasSession = false; invalidateWorkspace(); state = emptyState();
+      window.closeModal?.();
+      for(const key of ['content','modalBody','modalTitle'])document.getElementById(key)?.replaceChildren?.();
+      showLogin(); }
     if (event === 'PASSWORD_RECOVERY') { backupAuthGeneration++; recoveringPassword = true; showPasswordRecovery(); }
     if (event === 'SIGNED_IN') {
       backupAuthGeneration++;
